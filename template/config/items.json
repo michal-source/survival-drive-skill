@@ -1352,6 +1352,103 @@
     "check_days": 7,
     "min_age_days": 90
    }
+  },
+  {
+   "id": "medlineplus.gov_en_all",
+   "name": "MedlinePlus (health information for patients)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "medlineplus.gov_en_all"
+   },
+   "licence": "US government; some content copyrighted (encyclopedia, drug monographs)",
+   "shareable": false,
+   "category": "medicine",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "irp.fas.org_en_military-medicine",
+   "name": "Military medicine manuals",
+   "kind": "zim",
+   "source": {
+    "kiwix": "irp.fas.org_en_military-medicine"
+   },
+   "licence": "US government manuals, collected by FAS",
+   "shareable": true,
+   "category": "medicine",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "ready.gov_en_all",
+   "name": "Ready.gov (disaster preparedness)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "ready.gov_en_all"
+   },
+   "licence": "US government website",
+   "shareable": true,
+   "category": "preparedness",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "cd3wdproject.org_en_all",
+   "name": "CD3WD (practical guides for low-resource settings)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "cd3wdproject.org_en_all"
+   },
+   "licence": "various, mixed (non-commercial collection)",
+   "shareable": false,
+   "category": "preparedness",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "usda-2015_en",
+   "name": "USDA Guide to Home Canning",
+   "kind": "zim",
+   "source": {
+    "kiwix": "usda-2015_en"
+   },
+   "licence": "US government work, public domain",
+   "shareable": true,
+   "category": "food",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikivet.net_en_all_maxi",
+   "name": "WikiVet (veterinary medicine)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikivet.net_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "not checked yet",
+   "shareable": false,
+   "category": "medicine",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
   }
  ],
  "_index_doc": "index: full = per passage (small critical collections); light = one vector per article; gate = no semantic index until the M2 search gate shows it helps (word search only); none = not searched semantically"

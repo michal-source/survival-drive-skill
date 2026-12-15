@@ -1,16 +1,21 @@
 {
- "_doc": "Czech words the small model mistranslates. Key: word stems (lower case, no accents), all must match the start of some word in the question. Value: the right English search term.",
+ "_doc": "Czech words the small model mistranslates. Key: word stems (lower case, no accents), all must match the start of some word in the question. Value: the right English search term, or {\"en\": ..., \"cs\": what Czech medical articles call it}. Everyday words for common emergencies belong here. A trailing = means the exact word, for short stems that would also match other words.",
  "terms": {
-  "angin": "tonsillitis (NOT angina pectoris)",
+  "angin": {
+   "en": "tonsillitis (NOT angina pectoris)",
+   "cs": "tonzilitida"
+  },
   "muchomurk zelen": "death cap mushroom (Amanita phalloides)",
   "muchomurk": "Amanita mushroom",
   "kresadl": "fire striker (ferrocerium)",
   "klistov encefalit": "tick-borne encephalitis",
   "klist": "tick (arachnid)",
-  "podchlazen": "hypothermia",
+  "podchlazen": {
+   "en": "hypothermia",
+   "cs": "hypotermie"
+  },
   "popalenin": "burn injury",
   "uzen": "smoking meat (food preservation)",
-  "kvas": "sourdough",
   "brambor": "potato",
   "zmij": "viper (adder) snake",
   "spalnick": "measles",
@@ -20,6 +25,194 @@
   "vzteklin": "rabies",
   "kopriv": "nettle",
   "studn": "water well",
-  "svic": "candle"
+  "svic": "candle",
+  "slep strev": {
+   "en": "appendicitis",
+   "cs": "apendicitida"
+  },
+  "infarkt": {
+   "en": "myocardial infarction (heart attack)",
+   "cs": "infarkt myokardu"
+  },
+  "srdecn zastav": {
+   "en": "cardiac arrest",
+   "cs": "kardiopulmonální resuscitace"
+  },
+  "zastav srdc": {
+   "en": "cardiac arrest",
+   "cs": "kardiopulmonální resuscitace"
+  },
+  "ozivovan": {
+   "en": "cardiopulmonary resuscitation",
+   "cs": "kardiopulmonální resuscitace"
+  },
+  "mrtvic": {
+   "en": "stroke",
+   "cs": "cévní mozková příhoda"
+  },
+  "zapal plic": {
+   "en": "pneumonia",
+   "cs": "pneumonie"
+  },
+  "cukrovk": {
+   "en": "diabetes mellitus",
+   "cs": "diabetes mellitus"
+  },
+  "otres mozk": {
+   "en": "concussion",
+   "cs": "komoce mozku"
+  },
+  "mozkov blan": {
+   "en": "meningitis",
+   "cs": "meningitida"
+  },
+  "upal": {
+   "en": "heat stroke",
+   "cs": "úpal"
+  },
+  "omrzl": {
+   "en": "frostbite",
+   "cs": "omrzliny"
+  },
+  "krvacen nos": {
+   "en": "nosebleed (epistaxis)",
+   "cs": "epistaxe"
+  },
+  "krvacen tepn": {
+   "en": "arterial bleeding",
+   "cs": "tepenné krvácení"
+  },
+  "padoucnic": {
+   "en": "epilepsy",
+   "cs": "epilepsie"
+  },
+  "vysok tlak": {
+   "en": "hypertension",
+   "cs": "hypertenze"
+  },
+  "otrav hub": {
+   "en": "mushroom poisoning",
+   "cs": "otrava houbami"
+  },
+  "otrav houb": {
+   "en": "mushroom poisoning",
+   "cs": "otrava houbami"
+  },
+  "otrav krv": {
+   "en": "sepsis",
+   "cs": "sepse"
+  },
+  "tasemnic": {
+   "en": "tapeworm",
+   "cs": "tenióza"
+  },
+  "cern kas": {
+   "en": "whooping cough",
+   "cs": "pertuse"
+  },
+  "zaskrt": {
+   "en": "diphtheria",
+   "cs": "diftérie"
+  },
+  "tetan": {
+   "en": "tetanus",
+   "cs": "tetanus"
+  },
+  "kopriv vyrazk": {
+   "en": "urticaria",
+   "cs": "kopřivka"
+  },
+  "ledvin kamen": {
+   "en": "kidney stones",
+   "cs": "urolitiáza"
+  },
+  "zlucnik": {
+   "en": "gallbladder disease",
+   "cs": "cholecystitida"
+  },
+  "prujm": {
+   "en": "diarrhea",
+   "cs": "průjem"
+  },
+  "potrat": {
+   "en": "miscarriage",
+   "cs": "potrat"
+  },
+  "porod": {
+   "en": "childbirth",
+   "cs": "porod"
+  },
+  "vdechn": {
+   "en": "foreign body aspiration",
+   "cs": "aspirace cizího tělesa"
+  },
+  "dusi=": {
+   "en": "choking",
+   "cs": "dušení"
+  },
+  "duseni=": {
+   "en": "choking",
+   "cs": "dušení"
+  },
+  "dusim=": {
+   "en": "choking",
+   "cs": "dušení"
+  },
+  "dusil=": {
+   "en": "choking",
+   "cs": "dušení"
+  },
+  "kvas=": "sourdough",
+  "kvasu=": "sourdough",
+  "kvasem=": "sourdough",
+  "kvasek=": "sourdough",
+  "kvasku=": "sourdough",
+  "angin pector": {
+   "en": "angina pectoris",
+   "cs": "angina pectoris"
+  },
+  "infarkt mozk": {
+   "en": "ischemic stroke",
+   "cs": "ischemická cévní mozková příhoda"
+  },
+  "mozkov mrtvic": {
+   "en": "stroke",
+   "cs": "cévní mozková příhoda"
+  },
+  "spolk bater": {
+   "en": "foreign body ingestion button battery"
+  },
+  "spolk minc": {
+   "en": "foreign body ingestion",
+   "cs": "cizí těleso"
+  },
+  "spolk mag": {
+   "en": "foreign body ingestion",
+   "cs": "cizí těleso"
+  },
+  "spolk hrac": {
+   "en": "foreign body ingestion",
+   "cs": "cizí těleso"
+  },
+  "spolk kost": {
+   "en": "foreign body ingestion",
+   "cs": "cizí těleso"
+  },
+  "spolk prask": {
+   "en": "drug overdose",
+   "cs": "intoxikace"
+  },
+  "spolk lek": {
+   "en": "drug overdose",
+   "cs": "intoxikace"
+  },
+  "spolk tablet": {
+   "en": "drug overdose",
+   "cs": "intoxikace"
+  },
+  "predavk": {
+   "en": "drug overdose",
+   "cs": "intoxikace"
+  }
  }
 }

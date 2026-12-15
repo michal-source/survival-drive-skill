@@ -8,6 +8,7 @@ user service, `sd-worker.service`) runs them one at a time, in order. A job that
 
 Usage:
   sd add [--lane cpu] <name> -- <command ...>   queue a job (lane main: downloads; cpu: index builds)
+  sd first <id>                    run a queued job before the other queued ones
   sd status [--json]               what's done, running, queued, failed
   sd log <id> [-n LINES]           tail a job's log
   sd retry <id>                    re-queue a failed/paused job now
@@ -160,6 +161,16 @@ def cmd_retry(args):
     set_state(args[0], "queued", reason="", paused_at=0)
 
 
+def cmd_first(args):
+    """Move a job to the front. The running job finishes first; jobs moved earlier stay ahead of later ones."""
+    with Locked():
+        p = os.path.join(QUEUE, args[0] + ".json")
+        j = json.load(open(p))
+        j["prio"] = 1
+        save(j)
+        write_status()
+
+
 def cmd_cancel(args):
     set_state(args[0], "cancelled", finished=now())
 
@@ -197,7 +208,7 @@ def cmd_worker(args):
             js = [j for j in jobs() if j.get("lane", "main") == lane]
             # resume an interrupted job first (reboot / service restart), then the oldest queued
             nxt = next((j for j in js if j["state"] == "running"), None) or \
-                  next((j for j in js if j["state"] == "queued"), None) or \
+                  next((j for j in sorted(js, key=lambda j: -j.get("prio", 0)) if j["state"] == "queued"), None) or \
                   next((j for j in js if j["state"] == "paused" and
                         time.time() - j.get("paused_at", 0) > PAUSE_RETRY_S), None)
             if nxt:
@@ -260,7 +271,7 @@ def main():
         sys.exit(1)
     c, args = sys.argv[1], sys.argv[2:]
     {"add": cmd_add, "status": cmd_status, "log": cmd_log, "retry": cmd_retry,
-     "cancel": cmd_cancel, "worker": cmd_worker}.get(c, lambda a: sys.exit(__doc__))(args)
+     "cancel": cmd_cancel, "first": cmd_first, "worker": cmd_worker}.get(c, lambda a: sys.exit(__doc__))(args)
 
 
 if __name__ == "__main__":

@@ -25,9 +25,27 @@ Results on 2026-12-15 (Qwen3.5 2B on a 4-core CPU; medical + practical books, no
 
 Many misses were the right topic under another title, so real results are better than the table.
 
-**The written answers are the weak part.** On the 12 hold-out medical questions the 2B model took about a minute each
-and always cited sources, but several answers were unusable or dangerous: appendicitis was answered with the symptoms
-of colitis, "how do I recognise a heart attack" got a description of dead tissue, and the stroke answer never named the
-signs to look for. Treat the librarian as a way to find the right article, not as the answer.
+## Health questions: quoted, not written
 
-**Never ship a change to search or prompts without running both, and read the medical answers yourself.**
+On the 12 Czech hold-out questions, all medical, the 2B model's own answers were sometimes dangerous: appendicitis was
+answered with the symptoms of colitis, and the stroke answer named no signs to look for. So since 2026-12-15 health
+questions get no written answer. The librarian shows up to three passages word for word, with their title, and prefers the
+part of the article that fits the question (symptoms, first aid, dose). Passages about another medicine are pushed down
+when someone asks for a dose.
+
+A question counts as a health question by its words, or when the passages come from medical books.
+
+Checked by reading every result (26 health questions in two sets that weren't used for tuning at first; some were used for
+fixes afterwards, so they no longer count as unseen):
+
+- Fixed: appendicitis, stroke, dog bite, swallowed battery, and a paracetamol question that showed another medicine's dose.
+- Still poor: "how do you perform CPR" opens with a rare variant (CPR on someone lying face down), "how do I stop severe
+  bleeding from a leg wound" shows internal bleeding, and "how do I recognise a heart attack" gives hospital tests rather
+  than what a person feels. Emergencies like these need fixed, checked quick cards, which are planned.
+- Sometimes a question that isn't about health is labelled as one. It then shows article text instead of an answer.
+- Median time about 27 seconds on a 4-core CPU, against about 60 before.
+
+Long articles used to be slow, so only the 40 most promising passages are now compared by meaning.
+
+**Never ship a change to search or prompts without running the tests, and read every health result yourself.** Number
+scores miss the dangerous ones: a wrong article with a source link counts as "found with citation".

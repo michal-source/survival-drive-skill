@@ -103,7 +103,44 @@ def title_score(title, stems):
     return (hit_t / len(tw)) * (hit_q / len(stems)) ** 0.5
 
 
-JUNK = re.compile(r"^(_categories|Kategorie:|Category:|Portál:|Portal:|Fórum:|Soubor:|File:)")
+def is_czech(q):
+    """Czech, also when typed without accents."""
+    return bool(CZ.search(q.lower())) or bool(set(re.findall(r"[a-z]+", q.lower())) & {
+        "jak", "co", "kdy", "jake", "jaky", "jaka", "proc", "kolik", "kde", "delat", "pri", "mam", "muzu", "poznam"})
+
+
+# ---------- health questions: quote, don't write ----------
+MEDICAL = re.compile(r"\b(krvac|krev|rana\b|rany\b|ranu|zlomen|otrav|horeck|bolest|boli\b|infek|zanet|zachvat|bezvedom|"
+                     r"davk|lek[uy]?\b|prask|porod|tehot|popal|omrz|upal|duse?n|dusi|kous[nl]|stipn|ustkn|priznak|nemoc|prvni pomoc|"
+                     r"bleed|wound|fracture|poison|fever|pain\b|infect|seizure|dose|dosage|medicine|pregnan|burn|bite|sting|"
+                     r"chok|symptom|disease|first aid|unconscious)")
+INTENT = [  # (question pattern, headings that answer it); patterns are matched without accents
+    (re.compile(r"davk|kolik .*(vzit|brat|uzit)|\bdos(e|age|ing)\b|how much"), re.compile(r"davk|\bdos(e|es|age|ing)\b|podavani|administration")),
+    (re.compile(r"priznak|pozna|projev|vypada|symptom|\bsigns?\b|recogni|know if|tell if"),
+     re.compile(r"priznak|projev|symptom|klinick|signs|presentation|recognition")),
+    (re.compile(r"co (mam )?(delat|s tim)|pomoc|pomoz|osetr|leci|zastav|postup|what (do|should) i|treat|first aid|\bstop\b|help"),
+     re.compile(r"prvni pomoc|osetren|lecb|terapi|postup|first aid|treatment|management|initial|prehospital"))]
+OFFTOPIC = re.compile(r"morfolog|patogen|patofyz|epidemiolog|histor|etymolog|\bhistol|society|culture|research|other animals|"
+                      r"pathophys|differential|diferencial|mechanism|cost|econom")
+GENERIC = """maximum maximal daily dose dosage adult adults child children person people treat treatment symptom symptoms
+  signs first severe what how much take maximalni denni davka davku dospely dospeleho dite deti clovek pacient priznaky lecba
+  osetrit pomoc muzu vzit poznat kolik""".split()
+SOURCES = re.compile(r"literatur|^zdroj|^odkaz|^reference|^external|^see also|^souvisej")
+
+
+def whole_sentences(text, start, n):
+    """About n words from word number start, extended back and forward to sentence ends. Marks what was cut."""
+    w = text.split(); end = min(len(w), start + n)
+    ends = [i + 1 for i, x in enumerate(w) if re.search(r"[.!?:;][\"”)\]]*$", x)]
+    start = max([e for e in ends if e <= start], default=0) if start else 0
+    later = [e for e in ends if e >= end]
+    end = later[0] if later and later[0] - end < 60 else end
+    return ("… " if start else "") + " ".join(w[start:end]) + (" …" if end < len(w) else "")
+
+
+JUNK = re.compile(r"^(_categories|Kategorie:|Category:|Portál:|Portal:|Fórum:|Soubor:|File:|Procvičování:|Mikroskop:|Obrázek:|Uživatel:|Diskuse:|"
+                  r"Nápověda:|Nástěnka:|Průvodce:|Šablona:|WikiSkripta:|User:|Template:|Help:|Talk:)")
+MARKUP = re.compile(r"<!\[CDATA|</?(div|img|answer|question|card|span)\b|https?://\S+.*https?://", re.S)
 
 
 class Index:
@@ -246,7 +283,8 @@ class Librarian:
                       "items": {"type": "string", "enum": list(self.topics["areas"])}},
             "en": {"type": "string"}, "cs": {"type": "string"},
             "keywords": {"type": "array", "maxItems": 6, "items": {"type": "string"}}}}
-        terms = self.known_terms(question)
+        known = self.known_terms(question)
+        terms = [k["en"] for k in known]
         hint = ("\nCorrect translations: " + "; ".join(terms)) if terms else ""
         try:
             raw = self.chat(sys_p, f"Areas:\n{areas}\n\nQuestion: {question}{hint}", max_tokens=300, temperature=0,
@@ -261,20 +299,21 @@ class Librarian:
             p = {}
         p["areas"] = [a for a in p.get("areas", []) if a in self.topics["areas"]][:3]
         p.setdefault("en", question); p.setdefault("cs", question); p.setdefault("keywords", [])
-        p["lang"] = "cs" if CZ.search(question.lower()) else "en"
+        p["lang"] = "cs" if is_czech(question) else "en"
         if terms:                  # never trust the model over the list
             p["en"] = re.sub(r" *\(.*?\)", "", " ".join(terms))
             p["keywords"] = []
         if p["lang"] == "cs":
             p["cs"] = question
+        p["cs_terms"] = [k["cs"] for k in known if k.get("cs")]      # what Czech articles call it
         return p
 
     def known_terms(self, question):
         words, out, used = [fold(w) for w in content_words(question)], [], set()
         for key, en in sorted(self.cs_terms.items(), key=lambda x: -len(x[0])):
             ks = key.split()
-            if all(any(w.startswith(k) for w in words) for k in ks) and not used & set(ks):
-                out.append(en); used |= set(ks)
+            if all(any(w == k[:-1] if k.endswith("=") else w.startswith(k) for w in words) for k in ks) and not used & set(ks):
+                out.append({"en": en} if isinstance(en, str) else en); used |= set(ks)
         return out
 
     def title_search(self, stem_, text):
@@ -339,8 +378,9 @@ class Librarian:
             for q in dict.fromkeys(queries):
                 if q.strip():
                     add(self.word_search(stem_, q, 10), iid, "words")
-            hits = self.title_search(stem_, titles)
-            add([(p, t) for p, t, sc in hits], iid, "title", 2.0 if hits and hits[0][2] > 0.95 else 1.0)
+            for tq in dict.fromkeys([titles] + (plan.get("cs_terms", []) if bl == "cs" else [])):
+                hits = self.title_search(stem_, tq)
+                add([(p, t) for p, t, sc in hits], iid, "title", 2.0 if hits and hits[0][2] > 0.95 else 1.0)
         if setup in ("B", "C") and self.emb_ok():
             qv = self.embed(list(dict.fromkeys([question, plan["en"], plan["cs"]])), "query")
             for iid in ids:
@@ -365,26 +405,80 @@ class Librarian:
                  "via": sorted(e["via"])} for (iid, p), e in best]
 
     # ---------- layer 3: sections ----------
+    def is_medical(self, question, plan, secs=()):
+        """Health question? Errs towards yes: a quoted article is never worse than an invented answer."""
+        med = set(self.topics["areas"].get("medicine", {}).get("items", []))
+        n = sum(s["item"] in med for s in secs[:3])
+        return bool(MEDICAL.search(fold(question))) or n >= 2 or ("medicine" in plan["areas"] and n >= 1)
+
+    MAX_EMBED = 40     # about 10-15 s on a 4-core PC; long articles have hundreds of passages
+
+    def preselect(self, secs, question, plan):
+        """Cheap first cut before the slow embedding: keep passages whose heading fits the kind of question,
+        article openings, and those sharing most words with the question."""
+        if len(secs) <= self.MAX_EMBED:
+            return secs
+        q = fold(question); want = next((h for pat, h in INTENT if pat.search(q)), None)
+        stems = {stem(fold(w)) for w in content_words(f"{question} {plan['en']} {' '.join(plan.get('cs_terms', []))}")}
+        order = {}
+        for i, s in enumerate(secs):
+            h, body, art = fold(s["section"]), set(re.findall(r"\w+", fold(s["text"]))), (s["stem"], s["path"])
+            rank = order.setdefault(art, len(order))            # 0 = best article
+            sc = 3.0 * bool(want and want.search(h)) + 1.5 * (not s["section"]) - 2.0 * bool(OFFTOPIC.search(h)) - 0.5 * rank
+            sc += 2.0 * sum(any(w.startswith(x) for w in body | set(h.split())) for x in stems) / max(len(stems), 1)
+            s["pre"] = sc
+        keep = sorted(range(len(secs)), key=lambda i: -secs[i]["pre"])[:self.MAX_EMBED]
+        return [secs[i] for i in sorted(keep)]
+
     def best_sections(self, question, plan, arts, n=3):
         secs = []
         for a in arts:
             try:
                 for h, t in sections_text(self.article(a["stem"], a["path"])):
+                    if SOURCES.search(fold(h)):
+                        continue
                     for c in range(0, max(len(t.split()), 1), 120):
                         chunk = " ".join(t.split()[c:c + 150])
-                        if len(chunk) > 80:
-                            secs.append({**a, "section": h, "text": chunk})
+                        if len(chunk) > 80 and not MARKUP.search(chunk):
+                            secs.append({**a, "section": h, "text": chunk, "quote": whole_sentences(t, c, 150),
+                                         "opening": whole_sentences(t, 0, 220)})
             except Exception:
                 continue
         if not secs:
             return []
+        secs = self.preselect(secs, question, plan)
         if not self.emb_ok():
             return [{**s, "score": 1.0} for s in secs[:n]]
         qv = self.embed([question, plan["en"]], "query")
         sv = self.embed([f"{s['title']} — {s['section']}: {s['text']}" for s in secs], "passage")
         sc = (sv @ qv.T).max(axis=1)
-        order = np.argsort(-sc)[:n]
-        return [{**secs[i], "score": round(float(sc[i]), 3)} for i in order]
+        rank = sc.copy()
+        if self.is_medical(question, plan, arts):
+            # prefer the part of the article that answers this kind of question
+            q = fold(question)
+            want = next((h for pat, h in INTENT if pat.search(q)), None)
+            dose = bool(INTENT[0][0].search(q))
+            # names in the question ("paracetamol"), as stems; everyday question words don't count
+            names = {stem(fold(w)) for w in content_words(f"{question} {plan['en']} {' '.join(plan.get('cs_terms', []))}")
+                     if len(w) > 4} - {stem(w) for w in GENERIC}
+            for i, s in enumerate(secs):
+                h = fold(f"{s['section']}")
+                about = any(w.startswith(x) for x in names for w in re.findall(r"\w+", fold(s["title"])))
+                if dose and not about:
+                    rank[i] -= 0.2            # never show another medicine's dose first
+                if want and want.search(h) and (about or not names):
+                    rank[i] += 0.04
+                    s["quote"] = s["opening"]     # instructions and symptom lists start at the beginning
+                elif OFFTOPIC.search(h):
+                    rank[i] -= 0.04
+        out, seen = [], set()        # one passage per section, so three passages are three different parts
+        for i in np.argsort(-rank):
+            key = (secs[i]["stem"], secs[i]["path"], secs[i]["section"])
+            if key not in seen:
+                seen.add(key); out.append({**secs[i], "score": round(float(sc[i]), 3)})
+            if len(out) == n:
+                break
+        return out
 
     # ---------- answer ----------
     NOT_FOUND = 0.80   # e5 cosine: below this the best section is unlikely to answer (tuned in T2.5)
@@ -395,14 +489,25 @@ class Librarian:
         plan = self.plan(question); t["plan"] = time.time()
         arts = self.find_articles(question, plan, setup); t["articles"] = time.time()
         secs = self.best_sections(question, plan, arts); t["sections"] = time.time()
-        czech = bool(re.search(r"[ěščřžýáíéůúťďň]", question.lower()))
+        czech = is_czech(question)
         res = {"question": question, "plan": plan, "articles": arts, "sections": secs,
                "notices": [b["notice"] for b in self.books.values() if b["notice"]]}
-        if not secs or secs[0]["score"] < self.NOT_FOUND:
+        res["mode"] = "ai"
+        if not secs or max(s["score"] for s in secs) < self.NOT_FOUND:
             res["found"] = False
             res["answer"] = ("V knihovně jsem nenašel nic, co by na to odpovídalo. Níže jsou nejbližší výsledky hledání."
                              if czech else "I couldn't find anything in the library that answers this. "
                              "The closest search results are below.")
+        elif self.is_medical(question, plan, secs):
+            # small models get medical facts wrong (tests/m2), so show the articles' own words
+            res["found"], res["mode"] = True, "quote"
+            res["answer"] = (
+                "Zdravotní otázka: místo odpovědi asistenta vidíte přesný text z článků. Zkontrolujte, že článek je opravdu "
+                "o vašem problému. Při ohrožení života volejte 155 nebo 112." if czech else
+                "Health question: instead of an answer by the assistant, this is the exact text of the articles. Check that the "
+                "article really is about your problem. In a life-threatening emergency call 112.") + "".join(
+                f"\n\n[{i+1}] {s['title']}{' — ' + s['section'] if s['section'] else ''}\n{s['quote']}"
+                for i, s in enumerate(secs))
         else:
             src = "\n\n".join(f"[{i+1}] {s['title']} — {s['section'] or 'intro'}:\n{s['text']}"
                               for i, s in enumerate(secs))

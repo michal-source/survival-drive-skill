@@ -9,6 +9,10 @@
 | Writing the live system to the real disk | **not built** (only test disk images) |
 | Copying the programs, models and index settings onto the drive (`bin/linux-x86_64/`, `models/`, `index/topics.json`, `index/cs-terms.json`) | **manual**, no script yet |
 | Windows and macOS launchers | **not built** |
+| Automatic choice of the larger models (4B, 9B, MedGemma) and use of a graphics card | **not built**; only 0.8B and 2B are chosen, by free memory |
+| Cloning a drive (`clone.sh`) | **not built** |
+| Creating a new updating machine from the drive | **not built**; the file list it needs (`manifest.json`) is already on the drive |
+| Regular update checks | **by hand**: `tools/update.sh --check`; no schedule yet |
 | Search inside PDF collections (zimgit books, manuals) | **not built**; readable, not searchable |
 | Setup on a machine other than the original | **not tested yet** |
 

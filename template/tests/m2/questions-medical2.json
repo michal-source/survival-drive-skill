@@ -1,0 +1,135 @@
+{
+ "_doc": "Second hold-out, medical, written 2026-12-15 BEFORE the quote-the-article change. Judge by reading: is the shown text from the right article, and does it say what to do / what to look for? Never tune on these. m01 was used for a fix on 2026-12-15 (word list: swallowed objects), so it no longer counts as unseen.",
+ "questions": [
+  {
+   "id": "m01",
+   "lang": "cs",
+   "q": "Dítě spolklo knoflíkovou baterii, co mám dělat?",
+   "expect": [
+    "Cizí těleso v jícnu",
+    "Button battery"
+   ]
+  },
+  {
+   "id": "m02",
+   "lang": "cs",
+   "q": "Kousl mě pes, co s tím?",
+   "expect": [
+    "Dog bite",
+    "Kousnutí",
+    "Vzteklina"
+   ]
+  },
+  {
+   "id": "m03",
+   "lang": "cs",
+   "q": "Jak se pozná zánět mozkových blan?",
+   "expect": [
+    "Meningitida",
+    "Meningitidy",
+    "Meningitis"
+   ]
+  },
+  {
+   "id": "m04",
+   "lang": "cs",
+   "q": "Co dělat při úpalu?",
+   "expect": [
+    "Úpal",
+    "Heat stroke"
+   ]
+  },
+  {
+   "id": "m05",
+   "lang": "cs",
+   "q": "Manžel se dusí jídlem, jak mu pomoct?",
+   "expect": [
+    "Choking",
+    "Aspirace",
+    "Heimlichův manévr"
+   ]
+  },
+  {
+   "id": "m06",
+   "lang": "cs",
+   "q": "Jak se pozná zlomená noha?",
+   "expect": [
+    "Zlomenina",
+    "Zlomeniny",
+    "Bone fracture"
+   ]
+  },
+  {
+   "id": "m07",
+   "lang": "cs",
+   "q": "Kolik ibuprofenu můžu vzít za den?",
+   "expect": [
+    "Ibuprofen"
+   ]
+  },
+  {
+   "id": "m08",
+   "lang": "cs",
+   "q": "Teče mi krev z hluboké rány, jak ji zastavit?",
+   "expect": [
+    "Krvácení",
+    "Bleeding",
+    "První pomoc při krvácení"
+   ]
+  },
+  {
+   "id": "m09",
+   "lang": "cs",
+   "q": "jak poznam infekci mocovych cest",
+   "expect": [
+    "Infekce močových cest",
+    "Urinary tract infection"
+   ]
+  },
+  {
+   "id": "m10",
+   "lang": "en",
+   "q": "Someone is having a seizure, what do I do?",
+   "expect": [
+    "Seizure",
+    "Epilepsy",
+    "Epileptic seizure"
+   ]
+  },
+  {
+   "id": "m11",
+   "lang": "en",
+   "q": "What are the signs of sepsis?",
+   "expect": [
+    "Sepsis"
+   ]
+  },
+  {
+   "id": "m12",
+   "lang": "en",
+   "q": "How do I treat a snake bite?",
+   "expect": [
+    "Snakebite",
+    "Snake bite"
+   ]
+  },
+  {
+   "id": "m13",
+   "lang": "en",
+   "q": "How do I know if a wound is infected?",
+   "expect": [
+    "Wound infection",
+    "Infection",
+    "Wound"
+   ]
+  },
+  {
+   "id": "m14",
+   "lang": "en",
+   "q": "What should I do for heat stroke?",
+   "expect": [
+    "Heat stroke"
+   ]
+  }
+ ]
+}

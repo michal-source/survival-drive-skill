@@ -54,6 +54,11 @@
   },
   {
    "id": "qwen3.5-4b"
-  }
+  },
+  "medlineplus.gov_en_all",
+  "irp.fas.org_en_military-medicine",
+  "ready.gov_en_all",
+  "cd3wdproject.org_en_all",
+  "usda-2015_en"
  ]
 }

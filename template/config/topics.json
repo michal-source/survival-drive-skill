@@ -9,7 +9,9 @@
     "wikipedia_en_medicine_maxi",
     "wikiskripta_cs_all_maxi",
     "zimgit-medicine_en",
-    "medicalsciences.stackexchange.com_en_all"
+    "medicalsciences.stackexchange.com_en_all",
+    "medlineplus.gov_en_all",
+    "irp.fas.org_en_military-medicine"
    ]
   },
   "water": {
@@ -17,7 +19,8 @@
    "en": "drinking water, purification, wells, filtering, sanitation",
    "items": [
     "zimgit-water_en",
-    "appropedia_en_all_maxi"
+    "appropedia_en_all_maxi",
+    "cd3wdproject.org_en_all"
    ]
   },
   "food": {
@@ -30,7 +33,9 @@
     "cooking.stackexchange.com_en_all",
     "homebrew.stackexchange.com_en_all",
     "gardenology_en_all",
-    "canadian-prepper_en_preppingfood"
+    "canadian-prepper_en_preppingfood",
+    "usda-2015_en",
+    "cd3wdproject.org_en_all"
    ]
   },
   "energy": {
@@ -40,7 +45,8 @@
     "appropedia_en_all_maxi",
     "sustainability.stackexchange.com_en_all",
     "energypedia_en_all_maxi",
-    "solar.lowtechmagazine.com_mul_all"
+    "solar.lowtechmagazine.com_mul_all",
+    "cd3wdproject.org_en_all"
    ]
   },
   "home_repair": {
@@ -82,7 +88,9 @@
     "outdoors.stackexchange.com_en_all",
     "lifehacks.stackexchange.com_en_all",
     "crafts.stackexchange.com_en_all",
-    "canadian-prepper_en_winterprepping"
+    "canadian-prepper_en_winterprepping",
+    "ready.gov_en_all",
+    "cd3wdproject.org_en_all"
    ]
   },
   "general": {
@@ -123,7 +131,8 @@
     "open-textbook-library_en_all",
     "milneopentextbooks.org_en_all",
     "phet_en_all",
-    "phet_cs_all"
+    "phet_cs_all",
+    "wikivet.net_en_all_maxi"
    ]
   },
   "books_children": {
