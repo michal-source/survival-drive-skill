@@ -8,6 +8,7 @@ echo "Při ohrožení života volejte 112. / In a life-threatening emergency cal
 while :; do
   echo; read -e -r -p "${G}otázka / question>${N} " q || break; [ -z "$q" ] && break
   history -s "$q"; history -w "$H"
+  curl -s -m 5 -G --data-urlencode "q=$q" --data format=text "$APP/api/card" 2>/dev/null | fold -s -w "$(( $(tput cols) - 2 ))"
   echo "Hledám… (obvykle 10–30 s, na slabém počítači déle) / searching…"
   if ! curl -sS -m 600 -G --data-urlencode "q=$q" --data format=text "$APP/api/ask" > "$T" 2>/dev/null; then
     echo "Knihovna neodpovídá (možná ještě startuje). / The library is not answering (it may still be starting)."; continue; fi

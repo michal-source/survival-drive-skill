@@ -41,7 +41,11 @@ fixes afterwards, so they no longer count as unseen):
 - Fixed: appendicitis, stroke, dog bite, swallowed battery, and a paracetamol question that showed another medicine's dose.
 - Still poor: "how do you perform CPR" opens with a rare variant (CPR on someone lying face down), "how do I stop severe
   bleeding from a leg wound" shows internal bleeding, and "how do I recognise a heart attack" gives hospital tests rather
-  than what a person feels. Emergencies like these need fixed, checked quick cards, which are planned.
+  than what a person feels. The quick cards below now appear above these results.
+- **Quick cards** (CPR, severe bleeding, heart attack, choking, stroke; Czech and English) are found by keywords, without AI,
+  and shown at once. Text: `config/quickcards.json`, copied word for word; titles, headings and [square brackets] are ours.
+  After any edit run `tools/check-cards.py` (compares with the sources, needs internet) and `tests/m2/test_cards.py`
+  (which questions show which card), then read the card. On the drive it goes to `quickcards/cards.json`.
 - Sometimes a question that isn't about health is labelled as one. It then shows article text instead of an answer.
 - Median time about 27 seconds on a 4-core CPU, against about 60 before.
 

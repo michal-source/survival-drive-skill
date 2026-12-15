@@ -3,8 +3,9 @@
 
   server.py --data DIR [--port 8080] [--kiwix URL] [--llm URL] [--emb URL]
 
-Pages: /books  (library list, word search per book)   /cards/  (quick cards from DATA/quickcards)
+Pages: /books  (library list, word search per book)   /cards/  (emergency quick cards)
        /  (ask a question)   /ask?q=..  (same, rendered on the server: text browsers, no JavaScript)
+       /api/card?q=..[&format=text]  (matching quick cards, at once, no AI)
        /api/ask?q=..&setup=A|B|C[&format=text]   /api/status
 Article links point at kiwix-serve, which the launcher starts next to this app.
 """
@@ -12,6 +13,7 @@ import argparse, html, json, os, re, sys, threading, traceback, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from librarian import Librarian  # noqa: E402
+from cards import Cards  # noqa: E402
 
 PAGE = """<!doctype html><html lang="cs"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Survival Drive — knihovník</title>
@@ -23,6 +25,10 @@ button{font:inherit;padding:.6rem 1rem;border:0;border-radius:8px;background:#2d
 #out{margin-top:1.5rem} .ans{background:#fff;border:1px solid #ddd;border-radius:10px;padding:1rem 1.2rem;white-space:pre-wrap}
 .src{margin:.8rem 0 0;padding-left:1.2rem} .src li{margin:.3rem 0} .muted{color:#666;font-size:.9rem}
 .notice{background:#fff4d6;border:1px solid #e5c96a;border-radius:8px;padding:.5rem .8rem;margin:.5rem 0;font-size:.9rem}
+.card{background:#fff;border:2px solid #b3261e;border-radius:10px;padding:.8rem 1.2rem;margin:0 0 1.2rem}
+.card h2{margin:0 0 .5rem;font-size:1.25rem;color:#b3261e} .card h3{margin:.9rem 0 .3rem;font-size:1.05rem} .card li{margin:.35rem 0}
+.card small{color:#888} .card ul{margin:.3rem 0;padding-left:1.3rem}
+@media print{form,.nav,.sub,h1{display:none} .card{break-inside:avoid}}
 .warn{color:#8a1c1c} .nav{margin:0 0 1rem;font-size:.95rem}
 </style></head><body>
 <p class="nav"><a href="/">Zeptat se / Ask</a> · <a href="/books">Knihovna / Library</a> · <a href="/cards/">Nouzové karty / Quick cards</a></p>
@@ -34,17 +40,19 @@ Při ohrožení života volejte 112. / Offline library and assistant; answers ci
 <script>
 const f=document.getElementById('f'),out=document.getElementById('out');
 f.onsubmit=async e=>{e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return;
- out.innerHTML='<p class="muted">Hledám… (obvykle 10–30 s)</p>';
+ out.innerHTML='';let top='';
+ try{top=(await(await fetch('/api/card?q='+encodeURIComponent(q))).json()).html||''}catch(e){}
+ out.innerHTML=top+'<p class="muted">Hledám v knihovně… (obvykle 10–30 s)</p>';
  try{const r=await fetch('/api/ask?q='+encodeURIComponent(q));const d=await r.json();
-  if(d.error){out.innerHTML='<p class="warn">'+d.error+'</p>';return}
-  let h=(d.notices||[]).map(n=>'<div class="notice">'+esc(n)+'</div>').join('');
+  if(d.error){out.innerHTML=top+'<p class="warn">'+d.error+'</p>';return}
+  let h=top+(top?'<h3>Články z knihovny / Articles from the library</h3>':'')+(d.notices||[]).map(n=>'<div class="notice">'+esc(n)+'</div>').join('');
   let a=esc(d.answer).replace(/\\[(\\d)\\]/g,(m,n)=>d.links[n-1]?'<a href="'+K+d.links[n-1]+'" target="_blank">['+n+']</a>':m);
   h+='<div class="ans">'+a+'</div><ol class="src">';
   (d.sections||[]).forEach((s,i)=>{h+='<li><a href="'+K+d.links[i]+'" target="_blank">'+esc(s.title)+(s.section?' — '+esc(s.section):'')+'</a></li>'});
   h+='</ol>';
   if(!d.found){h+='<p class="muted">Nejbližší články:</p><ul>'+(d.articles||[]).map(a=>'<li><a target="_blank" href="'+K+'/content/'+a.stem+'/'+encodeURI(a.path)+'">'+esc(a.title)+'</a></li>').join('')+'</ul>'}
   h+='<p class="muted">'+Object.entries(d.timing).map(([k,v])=>k+' '+v+' s').join(' · ')+'</p>';
-  out.innerHTML=h}catch(err){out.innerHTML='<p class="warn">Chyba: '+err+'</p>'}};
+  out.innerHTML=h}catch(err){out.innerHTML=top+'<p class="warn">Chyba: '+err+'</p>'}};
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const K=KIWIX;
 </script></body></html>"""
@@ -102,6 +110,15 @@ def render_books(lib, K):
 
 
 def make_handler(lib, kiwix_public):
+    cards = Cards(lib.data)
+    stems = lambda: [b["stem"] for b in lib.books.values()]
+
+    def card_html(q):
+        return "".join(cards.html(i, l, kiwix_public, stems()) for i, l in cards.match(q))
+
+    def card_text(q):
+        return "\n".join(cards.text(i, l) for i, l in cards.match(q))
+
     lock = threading.Lock()     # one question at a time: the tier 0 model is single-slot
 
     class H(BaseHTTPRequestHandler):
@@ -122,11 +139,18 @@ def make_handler(lib, kiwix_public):
                 return page()
             if u.path == "/books":
                 return page("", render_books(lib, kiwix_public))
+            if u.path == "/cards/":
+                return page("", cards.page(kiwix_public, stems()))
+            if u.path == "/api/card":
+                q = (qs.get("q") or [""])[0].strip()[:500]
+                if (qs.get("format") or [""])[0] == "text":
+                    return self.send(200, card_text(q), "text/plain; charset=utf-8")
+                return self.send(200, json.dumps({"cards": cards.match(q), "html": card_html(q)}, ensure_ascii=False))
             if u.path.startswith("/cards/"):
                 return self.static(os.path.join(lib.data, "quickcards"), u.path[len("/cards/"):] or "index.html")
             if u.path == "/ask":
                 q = (qs.get("q") or [""])[0].strip()[:500]
-                return page(q, render_html(self.answer(q, "C"), kiwix_public) if q else "")
+                return page(q, card_html(q) + render_html(self.answer(q, "C"), kiwix_public) if q else "")
             if u.path == "/api/status":
                 return self.send(200, json.dumps({
                     "books": {k: {"title": v["title"], "index": sorted(v["index"]), "notice": v["notice"]}
@@ -135,7 +159,7 @@ def make_handler(lib, kiwix_public):
                 q = (qs.get("q") or [""])[0].strip()[:500]
                 res = self.answer(q, (qs.get("setup") or ["C"])[0]) if q else {"error": "empty question"}
                 if (qs.get("format") or [""])[0] == "text":
-                    return self.send(200, render_text(res, kiwix_public), "text/plain; charset=utf-8")
+                    return self.send(200, card_text(q) + "\n" + render_text(res, kiwix_public), "text/plain; charset=utf-8")
                 return self.send(400 if not q else 500 if "error" in res else 200, json.dumps(res, ensure_ascii=False))
             self.send(404, json.dumps({"error": "not found"}))
 

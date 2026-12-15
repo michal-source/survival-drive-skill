@@ -23,6 +23,7 @@ It contains the tools and the list of sources, not the content. You download tha
 |---|---|---|
 | 📚 | Offline library with word search, readable on any computer with the free [Kiwix](https://kiwix.org) app | ✅ |
 | 🔎 | Ask in your own words, in Czech or English; every result links to its source | ✅ |
+| 🚑 | **Emergency quick cards** for CPR, severe bleeding, heart attack, choking and stroke, shown at once, before any search | ✅ |
 | 🖥️ | **Run it live:** boot a PC from the drive into its own Linux, with a simple browser screen or keyboard-only text mode | 🧪 |
 | ▶️ | **Run it as an app** on Linux, without rebooting | 🧪 |
 | ▶️ | Run it as an app on Windows and macOS | 🚧 |
@@ -68,7 +69,8 @@ On a four-core mini PC with no graphics card, expect about 30 seconds for a heal
 ### Health questions
 Small AI models get medical facts wrong. In our tests one described the wrong illness. So for health questions the
 librarian **doesn't write an answer: it shows the exact text of the articles**. It can still find the wrong article, so
-check that the title matches your problem. In an emergency, call emergency services if you can.
+check that the title matches your problem. For five emergencies a fixed **quick card** comes first, copied word for word from
+NHS, US government and wiki sources. In an emergency, call emergency services if you can.
 
 ## What's in the library
 
@@ -132,8 +134,9 @@ Better to know these before you need the drive:
   matches" finds nothing today.
 - **It rarely says "I don't know" on its own.** For a question the library can't answer, it may show loosely related articles.
 - **Czech questions often lead to English text**, because most first-aid articles are in English.
-- **The most urgent emergencies aren't good enough yet.** CPR and severe bleeding questions can open with the wrong passage.
-  Fixed quick cards for these are planned. Learn first aid before you need it.
+- **Only five emergencies have a quick card.** For anything else, the article found may not be the best one.
+  No medical professional has reviewed the cards. Learn first aid before you need it.
+- **Only tried on one machine.** Nobody has set it up from scratch on a second computer yet.
 - **No maps yet.** They're planned.
 
 How it was tested, with all the weak results: [librarian.md](reference/librarian.md).
@@ -159,5 +162,7 @@ copy and rebuild itself.
 - `template/`: the tools: download queue, updater, index builder, librarian, live system builder
 
 ## Licence
-[MIT](LICENSE) for the files in this repo. The content, AI models and programs it downloads have their own licences:
+[MIT](LICENSE) for the files in this repo, **except** the first-aid text in `template/config/quickcards.json`, which keeps the
+licence of its sources: CC BY-SA (WikiSkripta, MDWiki, Czech Wikipedia), Open Government Licence v3.0 (NHS; contains public
+sector information licensed under it) or public domain (US government). Each card names its sources. The content, AI models and programs it downloads have their own licences:
 see `licence` for each item in `template/config/items.json`.

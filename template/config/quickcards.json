@@ -1,0 +1,962 @@
+{
+ "_about": "Emergency quick cards. Every 't' is copied word for word from its source 's' (check: tools/check-cards.py). Only titles, headings 'h' and [words in square brackets] are ours. 'match'/'not' work on lower-case text without accents.",
+ "_licence": "Not covered by this repo's MIT licence. WikiSkripta, MDWiki and Czech Wikipedia text: CC BY-SA. NHS text: contains public sector information licensed under the Open Government Licence v3.0. US government text: public domain. Each card names its sources.",
+ "cards": [
+  {
+   "id": "cpr",
+   "not": "\\b(pes|psa|psovi|psem|stene|kock\\w*|kocic\\w*|kun|kone|konsk\\w*|krav\\w*|tele|zvire\\w*|dogs?|cats?|puppy|kitten|horses?|cows?|cal(f|ves)|animals?|pets?|goats?|sheep)\\b",
+   "cs": {
+    "title": "Resuscitace: nereaguje a nedýchá normálně",
+    "match": "resuscit|\\bkpr\\b|ozivov|ozivit|nedych|(prestal|neprestav)\\w* dychat|masaz\\w* srdce|srdecni\\w* masaz|umel\\w* dychani|zastav\\w* (srdce|srdec|dech|dychani)|srdecni\\w* zastav|bezvedomi|nereaguje|nema (puls|tep)|lape? po dechu|lapa po dechu",
+    "sources": [
+     {
+      "name": "WikiSkripta: Kardiopulmonální resuscitace/SŠ (sestra)",
+      "zim": "wikiskripta",
+      "path": "Kardiopulmonální_resuscitace/SŠ_(sestra)",
+      "licence": "CC BY-SA"
+     },
+     {
+      "name": "WikiSkripta: Kardiopulmonální resuscitace",
+      "zim": "wikiskripta",
+      "path": "Kardiopulmonální_resuscitace",
+      "licence": "CC BY-SA"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "Zhodnoť situaci, kvalitu vědomí (oslovení, zatřesení); v případě masivního krvácení stav krvácení."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Volej o pomoc okolí a přivolej ZZS (155, 112)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Uvolni dýchací cesty záklonem hlavy."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Zkontroluj dýchání (slyšet, vidět, cítit); nesmí trvat déle než 10 sekund."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Stavy, kdy jsou mezi dýchacími cykly nápadné pauzy, nebo kdy postižený dlouho nedýchá a pak provede hluboký nádech a výdech, nehodnotíme jako dýchání."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Zaujmeme polohu vedle pacienta nejlépe v kleče, přiložíme hranu dlaně jedné ruky doprostřed pacientova hrudníku (dolní polovina hrudní kosti), druhou ruku přiložíme shora přes první, ověříme polohu rukou a s napnutými pažemi zahájíme komprese [stlačování] hrudníku."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "30 kompresí hrudníku s frekvencí 100–120 za minutu, hloubka komprese 5–6 cm."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Po každé kompresi by mělo nastat úplné uvolnění tlaku, avšak bez ztráty kontaktu rukou s hrudníkem pacienta."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "2 vdechy – zakloň hlavu, ucpat nos a vdechnout – zvaž riziko přenosu infekce.",
+       "Dýchání nesmí zdržovat masáž srdce!"
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Pouze komprese hrudníku bez umělých vdechů také vykonáváme, pokud nejsme vyškoleni, nebo z důvodů osobní bezpečnosti nejsme ochotni provádět umělé vdechy."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Je v dosahu AED [defibrilátor]? Pokud ANO, použij ho."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "V resuscitaci je však nutno pokračovat až do chvíle, kdy profesionální záchranář oznámí, že je připraven vás v resuscitování nahradit;"
+      ]
+     },
+     {
+      "h": "Děti"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Uvolni dýchací cesty záklonem hlavy u dítěte staršího 1 roku, do jednoho roku dáváme hlavu do středního postavení (nezakláníme!)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "30 kompresí hrudníku frekvence 100–120 za minutu (dle věku – čím mladší, tím rychleji), kompresi lze provádět jednou rukou, dvěma prsty nebo oběma rukama s přiměřenou silou uprostřed hrudníku."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "2 vdechy, ucpat nos (malé děti dýcháme do nosu i úst současně)."
+      ]
+     }
+    ]
+   },
+   "en": {
+    "title": "CPR: not responding and not breathing normally",
+    "match": "\\bcpr\\b|resuscitat|(not|isn'?t|stopped|stops|no longer) breath|cardiac arrest|heart (has )?stop|no pulse|unconscious|unresponsive|not respond|chest compression|rescue breath",
+    "sources": [
+     {
+      "name": "MedlinePlus (US National Library of Medicine): CPR",
+      "url": "https://medlineplus.gov/cpr.html",
+      "licence": "public domain",
+      "copied": "2026-12-15"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "Tap their shoulder and shout, \"Are you okay?\"",
+       "Look to see if they are breathing normally.",
+       "Gasping or gurgling is not normal breathing."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If they do not respond and are not breathing normally, start the steps below right away."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Call 911 [112 in Europe].",
+       "If someone else is nearby, send them to call while you start CPR."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Send someone to find an AED."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Make sure that the person is lying on their back.",
+       "Start CPR right away.",
+       "Do not wait to move them to a different surface."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Place the heel of one hand on the center of the chest and place your other hand on top."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Position your shoulders above your hands, lock your elbows."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Push straight down, hard and fast to about 2 inches [5 cm] deep."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Go at a steady pace of about 100 to 120 pushes per minute."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Let the chest fully rise back up between each push."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Keep pushing until help arrives or the person starts breathing normally."
+      ]
+     },
+     {
+      "h": "If you've had CPR training: 2 breaths after every 30 compressions"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Open the airway by tilting the head and lifting the chin."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pinch the person's nose shut and give 2 breaths, each lasting about 1 second."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Watch for the chest to rise."
+      ]
+     },
+     {
+      "h": "AED (defibrillator)"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Turn the AED on and follow the voice instructions."
+      ]
+     },
+     {
+      "h": "Children"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Children need both chest compressions and breaths.",
+       "Hands-only CPR alone is not recommended for children.",
+       "Push down about one-third the depth of the child's chest."
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "bleeding",
+   "not": "\\b(z |ze )?nos(u|e|ni)?\\b|nose|dasn|\\bgums?\\b|menstru|\\bperiods?\\b|vagin|tehot|porod|pregnan|childbirth|mozk|brain|internal|vnitrni|zalud|stomach|konecnik|stolic|stool|rectal|\\bmoc\\w*|urine|brzd|brake|radiator|topeni|odvzdus",
+   "cs": {
+    "title": "Silné krvácení",
+    "match": "krvac|vykrvac|zaskrcovadl|turniket|skrtidl|tepenn|tlakov\\w* obvaz|amputa|u(riz|rez|raz|sek)\\w*( \\w+){0,3} (prst|palec|palc|ruk|noh|tepn)|strik\\w* krev|krev strik",
+    "sources": [
+     {
+      "name": "WikiSkripta: První pomoc při krvácení",
+      "zim": "wikiskripta",
+      "path": "První_pomoc_při_krvácení",
+      "licence": "CC BY-SA"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "Raněného vždy posadíme nebo položíme.",
+       "Zastavíme krvácení, voláme sanitku [155 nebo 112], provádíme protišoková opatření(zajištění tepelného komfortu, nedáváme poraněnému najíst ani napít) a uklidňujeme poraněného i okolí."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "stlačení krvácející cévy přímo v ráně (prsty (v rukavicích!), přes mul nebo tampon)"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "pokud je to možné (např. u poraněných končetin), zvedneme krvácející místo nad úroveň srdce;"
+      ]
+     },
+     {
+      "h": "Tlakový obvaz"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Krycí vrstva je ideálně sterilní, přikládá se přímo na ránu.",
+       "Pokud nemáme nic sterilního, použijeme nejčistější materiál (obvaz, látku, …), který máme u sebe."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Tlaková vrstva sestává až z tří vrstev savého materiálu (vata, látka, …), působí tlakem na ránu."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Upevňovací vrstva přichycuje předchozí vrstvy na ránu."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud se v ráně nachází cizí těleso nebo zlomená kost, tlakový obvaz nepřikládáme."
+      ]
+     },
+     {
+      "h": "Zaškrcovadlo: jen ruka nebo noha, když prosakuje i třetí vrstva obvazu, v ráně je cizí těleso nebo kost, nebo při amputaci"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Jako zaškrcovadlo můžeme použít pruh látky nebo gumy (dráty či šňůrky jsou nevhodné, protože jsou příliš úzké a poškozují tkáň)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Přikládá se pouze na končetiny, vždy nad ránu směrem k srdci, ne na klouby."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pevně se utáhne tak, aby do končetiny neproudila krev.",
+       "Krvácení se zastaví, není hmatný puls a končetina je bledá a chladná."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud natéká, rudne a je teplá, je potřeba zaškrcovadlo více přitáhnout."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Zapíšeme čas přiložení zaškrcovadla a už ho nepovolujeme."
+      ]
+     }
+    ]
+   },
+   "en": {
+    "title": "Severe bleeding",
+    "match": "bleed|h(a)?emorrhag|tourniquet|severed|amputat|(cut|slashed) (an |his |her |my |the )?(artery|wrist|leg|arm)|spurting|pressure (bandage|dressing)",
+    "sources": [
+     {
+      "name": "MedlinePlus (US National Library of Medicine): First aid",
+      "url": "https://medlineplus.gov/firstaid.html",
+      "licence": "public domain",
+      "copied": "2026-12-15"
+     },
+     {
+      "name": "MDWiki: Emergency bleeding control",
+      "zim": "mdwiki",
+      "path": "Emergency_bleeding_control",
+      "licence": "CC BY-SA"
+     },
+     {
+      "name": "MDWiki: Emergency tourniquet",
+      "zim": "mdwiki",
+      "path": "Emergency_tourniquet",
+      "licence": "CC BY-SA"
+     },
+     {
+      "name": "US Department of Homeland Security: Stop the Bleed",
+      "url": "https://www.dhs.gov/stopthebleed",
+      "licence": "public domain",
+      "copied": "2026-12-15"
+     }
+    ],
+    "lines": [
+     {
+      "s": 3,
+      "t": [
+       "A person who is bleeding can die from blood loss within five minutes, therefore it is important to quickly stop the blood loss."
+      ]
+     },
+     {
+      "h": "Call 112 (Europe), 999 (UK) or 911 (US), or send someone to call"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Apply firm, steady pressure with gauze to stop the bleeding."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If blood soaks through, add more gauze on top rather than removing the first layer, and keep applying pressure."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Direct pressure can be used with some foreign objects protruding from a wound.",
+       "Then, padding is applied from each side of the object to push in and seal the wound.",
+       "The foreign objects are not removed until arriving to a medical center."
+      ]
+     },
+     {
+      "h": "Tourniquet: arm or leg only, when pressure does not stop the bleeding"
+     },
+     {
+      "s": 2,
+      "t": [
+       "They are wrapped around the limb, proximal to the site of trauma [between the wound and the body], and tightened until all blood vessels underneath are occluded [closed]."
+      ]
+     },
+     {
+      "s": 2,
+      "t": [
+       "Existing guidelines call for the use of improvised \"rope-and-stick\" tourniquets as a last resort to stop severe bleeding."
+      ]
+     },
+     {
+      "s": 2,
+      "t": [
+       "Limiting tourniquet time to less than two hours, if possible."
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "heart-attack",
+   "not": "mozkov",
+   "cs": {
+    "title": "Infarkt: bolest na hrudi",
+    "match": "infarkt|srdecni\\w* (zachvat|prihod)|(bolest|boli|tlak|svira|pali|paleni)\\w*( \\w+){0,2} (na|v|za) (hrud|prs)|hrudni(k|ku) (boli|svira)|angin\\w* pectoris",
+    "sources": [
+     {
+      "name": "Česká Wikipedie: Infarkt myokardu",
+      "url": "https://cs.wikipedia.org/w/index.php?title=Infarkt_myokardu&oldid=26318479",
+      "licence": "CC BY-SA",
+      "copied": "2026-12-15"
+     },
+     {
+      "name": "WikiSkripta: Infarkt myokardu",
+      "zim": "wikiskripta",
+      "path": "Infarkt_myokardu",
+      "licence": "CC BY-SA"
+     }
+    ],
+    "lines": [
+     {
+      "h": "Příznaky"
+     },
+     {
+      "s": 0,
+      "t": [
+       "déletrvající (přes 10 minut) tlaková krutá svíravá bolest v oblasti srdce a hrudní kosti"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "typické je vystřelování bolesti do ramene, krku a levé ruky a lopatky"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "nadměrné pocení",
+       "úzkost a dušnost"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "bolesti břicha pod dolním koncem hrudní kosti, pocit na zvracení a zvracení (typické pro spodní infarkt)"
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "AIM [infarkt] může proběhnout i bez bolesti na hrudi."
+      ]
+     },
+     {
+      "h": "Co dělat: hned volat 155 nebo 112"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Při podezření na infarkt se nesmí nemocný jakkoli namáhat (ani fyzicky, ani psychicky; dokonce i chození po bytě může být smrtící)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Zavolat zdravotnickou záchrannou službu a nechat ho rozžvýkat půl tablety acylpyrinu (zastaví zvětšování sraženiny; důležité je, aby postižený nebyl alergický na acylpyrin; riziko je u žaludečních vředů)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Postiženému uvolnit těsný oděv, uložit ho do polosedu (postižený nesmí ležet, mohlo by to rychle zhoršit jeho stav) a zajistit přívod čerstvého vzduchu"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "V případě bezvědomí pečlivě kontrolovat, zda postižený stále dýchá."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud postižený nedýchá normálně, neodkladně zahájit resuscitaci."
+      ]
+     }
+    ]
+   },
+   "en": {
+    "title": "Heart attack: chest pain",
+    "match": "heart attack|myocardial|chest (pain|pressure|tight|hurt)|(pain|pressure|tightness)( \\w+){0,2} chest|angina (attack|pectoris)",
+    "sources": [
+     {
+      "name": "NHS website: Heart attack",
+      "url": "https://www.nhs.uk/conditions/heart-attack/",
+      "licence": "Open Government Licence v3.0",
+      "copied": "2026-12-15"
+     }
+    ],
+    "lines": [
+     {
+      "h": "Symptoms"
+     },
+     {
+      "s": 0,
+      "t": [
+       "chest pain which may feel like crushing or squeezing on your chest – the pain may also spread to your arm, neck and jaw"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "feeling short of breath",
+       "feeling sick (nausea) or being sick (vomiting)",
+       "sweating"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "feeling like you have indigestion – you may have a burning feeling in your chest and feel full or bloated"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "pale, blue or grey skin – on black or brown skin this may be easier to see on the palms of the hands"
+      ]
+     },
+     {
+      "h": "Call 112 (Europe), 999 (UK) or 911 (US) at once. While you wait:"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Sit and rest on the floor in a comfortable position, with your knees bent and your back supported.",
+       "If you cannot do this, you can also sit on a chair."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Take aspirin (300mg) if you have any – do not give aspirin to someone who has an aspirin allergy."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If you have angina, take your glyceryl trinitrate (GTN) spray if you have it with you."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Keep checking someone who may be having a heart attack to make sure they're still responding and breathing."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If someone stops responding to you and stops breathing, start CPR."
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "choking",
+   "not": "\\b(pes|psa|psovi|psem|stene|kock\\w*|kocic\\w*|kun|kone|konsk\\w*|krav\\w*|tele|zvire\\w*|dogs?|cats?|puppy|kitten|horses?|cows?|cal(f|ves)|animals?|pets?|goats?|sheep)\\b|\\bmas[aoe]\\b|zelenin|recept|\\bvar(it|eni)\\b|carbon monoxide|oxid\\w* uhel|\\bkour|smoke|\\bplyn|engine|motor|carburet|karburat|chokeberr|choke ?(point|cable|lever|valve)|syti[cč]",
+   "cs": {
+    "title": "Dušení: něco uvízlo v krku",
+    "match": "\\bdusi se\\b|\\bse( \\w+){0,2} dusi\\b|\\bduseni\\b|\\bdusici|heimlich|zaskoc\\w*|(vdech|aspir)\\w*( \\w+){0,3} (teles|hrack|minc|orech|orisek|sousto|jidl|bonbon)|(uvizl|zasekl)\\w*( \\w+){0,3} v krku|v krku( \\w+){0,2} (uvizl|zasekl)",
+    "sources": [
+     {
+      "name": "WikiSkripta: Kardiopulmonální resuscitace",
+      "zim": "wikiskripta",
+      "path": "Kardiopulmonální_resuscitace",
+      "licence": "CC BY-SA"
+     },
+     {
+      "name": "WikiSkripta: Aspirace cizího tělesa",
+      "zim": "wikiskripta",
+      "path": "Aspirace_cizího_tělesa",
+      "licence": "CC BY-SA"
+     },
+     {
+      "name": "Česká Wikipedie: Heimlichův manévr",
+      "url": "https://cs.wikipedia.org/w/index.php?title=Heimlichův_manévr&oldid=22246859",
+      "licence": "CC BY-SA",
+      "copied": "2026-12-15"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "Lehká obstrukce dýchacích cest: pacient může mluvit, odkašlávat, dýchá."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Pokud byla aspirace cizího tělesa přímo pozorována a dítě je při vědomí, podporujeme ho v aktivním kašli."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Těžká obstrukce dýchacích cest: pacient není schopen odkašlat, neodpovídá, lapá po dechu, nemůže se nadechnout, je v bezvědomí."
+      ]
+     },
+     {
+      "h": "Nemůže kašlat ani mluvit: volat 155 nebo 112 a hned"
+     },
+     {
+      "s": 0,
+      "t": [
+       "Zkontrolujeme dutinu ústní, pokud není patrné žádné cizí těleso způsobující obstrukci a pacient přesto jeví známky obstrukce, položíme jednu ruku zepředu na hrudník a údery druhou rukou mezi lopatky postiženého se pokusíme obstrukci uvolnit a umožnit vykašlávání."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud údery nepomohou, provedeme tzv. Heimlichův manévr.",
+       "Zachránce stojí za pacientem a pažemi ho obejme ve výši epigastria [nadbřišku], prudce zatlačí směrem k sobě a nahoru (kraniodorsálně)."
+      ]
+     },
+     {
+      "s": 2,
+      "t": [
+       "Chvat se neprovádí u těhotných žen a malých dětí."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud ani tento manévr nepomůže uvolnit dýchací cesty, zahajujeme neodkladnou resuscitaci."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Manuální odstranění cizího tělesa nikdy neprovádíme naslepo, zejm. v hypopharyngu, neboť hrozí zatlačení hlouběji do dýchacích cest."
+      ]
+     },
+     {
+      "h": "Miminko do 1 roku"
+     },
+     {
+      "s": 1,
+      "t": [
+       "Kojence položíme tváří dolů na svoje předloktí tak, že hlava dítěte je níže než jeho tělo, hlavu dítěte držíme za mandibulu [dolní čelist] a své předloktí si můžeme opřít o své stehno.",
+       "Následně 5x udeříme dlaní mezi lopatky dítěte."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Potom položí zachránce svoji volnou ruku na záda dítěte a držíce ho mezi dvěma rukama jako \"sendvič\", ho otočí (dítě leží zády na předloktí).",
+       "Následně provedeme 5 kompresí hrudníku jako při KPR."
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Postup opakujeme, dokud neodstraníme těleso nebo dokud dítě neztratí vědomí."
+      ]
+     }
+    ]
+   },
+   "en": {
+    "title": "Choking: something stuck in the throat",
+    "match": "\\bchok(e|es|ed|ing)\\b|heimlich|abdominal thrust|back blow|stuck in( \\w+){0,2} (throat|airway|windpipe)",
+    "sources": [
+     {
+      "name": "MDWiki: Choking",
+      "zim": "mdwiki",
+      "path": "Choking",
+      "licence": "CC BY-SA"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "If the choking person can cough it is recommended to encouraging them to stay calm and continue coughing freely."
+      ]
+     },
+     {
+      "h": "Cannot cough, speak or breathe: have someone call 112 (Europe), 999 (UK) or 911 (US), and start with back slaps"
+     },
+     {
+      "s": 0,
+      "t": [
+       "This technique starts by bending the choking person forward as much as possible, even trying to place their head lower than the chest, to decrease the risk that the blows drives the object deeper into the person's throat."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Then the back blows are performed by delivering forceful slaps with the heel of the hand on the person's back, between the shoulder blades."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Abdominal thrusts (Heimlich maneuver) are performed with the rescuer standing behind the choking person.",
+       "The rescuer closes the own dominant hand, grasps it with the other hand, and presses forcefully inwards and upwards with both hands on the area located between the chest and the belly button of the person."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If none of these techniques are effective, the protocols recommend alternating more series of back slaps and more series of thrusts (these on the abdomen or chest, depending of the person), in continual turns of 5 times each one (\"five and five\")."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "When abdominal thrusts cannot be performed on the person (because of problems as serious injuries, pregnancy or a belly size that is too much for the rescuer), chest thrusts are advised instead."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "While waiting for emergency services to arrive, the unconscious choking person should receive a cardiopulmonary resuscitation (CPR) for choking people, that is quite similar to the CPR for any other non-breathing patient."
+      ]
+     },
+     {
+      "h": "Babies under 1 year"
+     },
+     {
+      "s": 0,
+      "t": [
+       "First aid for babies alternates a special cycle of back blows (five back slaps) followed by chest thrusts (five adapted chest compressions)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "In one of the most depicted, the rescuer sits down on a seat with the baby, and supports the baby with a forearm and its respective hand.",
+       "The baby's head must be carefully held with that hand, usually by the jaw.",
+       "Then the baby's body can be leaned forward upside-down along the rescuer's thighs and receive the slaps."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "In the chest thrusts maneuver, the baby's body is placed lying on a surface.",
+       "Then the rescuer does the compressions on the chest bone (sternum), pressing with only two fingers on its lower half (the nearest to the abdomen)."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Abdominal thrusts are not recommended in children less than one year old because they can cause liver damage."
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "stroke",
+   "not": "heat ?stroke|sun ?stroke|(two|four|2|4)[- ]?stroke|stroke engine|back ?stroke|breast ?stroke|brush ?stroke|key ?stroke",
+   "cs": {
+    "title": "Mrtvice (cévní mozková příhoda)",
+    "match": "mrtvic|mozkov\\w* (prihod|infarkt)|\\biktus|\\bcmp\\b|(pokles|spadl|svesen|povisl)\\w*( \\w+){0,2} koutek|koutek( \\w+){0,2} (pokles|spadl|svesen|povisl)|ochrnut\\w*( \\w+){0,2} (pulk|polovin|stran|tvar|oblicej)",
+    "sources": [
+     {
+      "name": "Česká Wikipedie: Cévní mozková příhoda",
+      "url": "https://cs.wikipedia.org/w/index.php?title=Cévní_mozková_příhoda&oldid=26482358",
+      "licence": "CC BY-SA",
+      "copied": "2026-12-15"
+     },
+     {
+      "name": "WikiSkripta: Cévní mozková příhoda",
+      "zim": "wikiskripta",
+      "path": "Cévní_mozková_příhoda",
+      "licence": "CC BY-SA"
+     }
+    ],
+    "lines": [
+     {
+      "h": "Poznávání: obličej, ruce, řeč"
+     },
+     {
+      "s": 0,
+      "t": [
+       "provedení: nechat dotyčnou osobu usmát se, provést grimasy či se zamračit",
+       "pozoruje se: pokleslý koutek, ochrnutá \"opožděná\" jedna strana obličeje"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "provedení: požádat postiženého o zvednutí rukou a udržení je v předpažení",
+       "pozoruje se: samovolný pokles jedné ruky, neschopnost udržet danou pozici"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "provedení: požádat postiženého o zopakování jednoduché věty či několika slov",
+       "pozoruje se: neschopnost opakovat či správně artikulovat, případně se vyskytuje mumlání, nepochopení pokynů"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "pokud je pozorován některý z daných projevů, vždy je třeba volat záchrannou službu [155 nebo 112]"
+      ]
+     },
+     {
+      "s": 1,
+      "t": [
+       "Přesný čas předpokládaného začátku, svědkové události, kontaktní telefon.",
+       "Čas, kdy byl pacient naposled v pořádku."
+      ]
+     },
+     {
+      "h": "Do příjezdu sanitky"
+     },
+     {
+      "s": 0,
+      "t": [
+       "ideální polohou je polosed s podepřenýma rukama.",
+       "Ovšem jakákoliv poloha, kterou zaujme postižená osoba je správná a není třeba ji měnit"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "nepodávají se žádné léky"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Při zvracení je třeba přetočit pacienta do zotavovací polohy."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Pokud postižená osoba upadne do bezvědomí, je třeba ji položit na záda, zaklonit jí hlavu a kontrolovat dech."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "V případě, kdy dojde k lapání po dechu či zástavě dýchání, je třeba zahájit resuscitaci."
+      ]
+     }
+    ]
+   },
+   "en": {
+    "title": "Stroke",
+    "match": "\\bstrokes?\\b|\\btia\\b|fac(e|ial)( \\w+){0,3} droop|droop\\w*( \\w+){0,2} (face|mouth)|slurred speech|one side of (the|his|her|my|their) (body|face)",
+    "sources": [
+     {
+      "name": "US CDC: Signs and Symptoms of Stroke",
+      "url": "https://www.cdc.gov/stroke/signs-symptoms/index.html",
+      "licence": "public domain",
+      "copied": "2026-12-15"
+     }
+    ],
+    "lines": [
+     {
+      "s": 0,
+      "t": [
+       "Face: Ask the person to smile.",
+       "Does one side of the face droop?"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Arms: Ask the person to raise both arms.",
+       "Does one arm drift downward?"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Speech: Ask the person to repeat a simple phrase.",
+       "Is the speech slurred or strange?"
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Balance Loss: Ask the person if they are feeling off-balance or dizzy."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Eye (Vision) Changes: Ask the person if they have trouble seeing normally."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Time: If you see any of these signs, call 9-1-1 right away [112 in Europe]."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Note the time when any symptoms first appear.",
+       "This information helps health care providers determine the best treatment."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "Do not drive to the hospital or let someone else drive you."
+      ]
+     },
+     {
+      "s": 0,
+      "t": [
+       "If your stroke symptoms go away after a few minutes, you may have had a transient ischemic attack (TIA), also sometimes called a \"mini-stroke.\"",
+       "Although brief, a TIA is a sign of a serious condition that will not go away without medical help."
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
