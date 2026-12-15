@@ -10,7 +10,8 @@ verify sha256, then move it into DEST_DIR atomically. Partial data lives in --st
 marked, and has room for the file plus the drive's reserve. While downloading, if the
 drive disappears, pause the aria2 download and exit 75 so the job can resume later.
 
-Exit codes: 0 ok, 1 failed (bad checksum, aria2 error), 75 paused (drive missing / low space).
+Exit codes: 0 ok, 1 failed (bad checksum, aria2 error), 75 paused (drive missing, low space,
+no connection, aria2 busy): the queue tries again by itself.
 Safe to re-run after an interruption: aria2 continues the partial file.
 """
 import argparse, os, shutil, sys, time, urllib.error, urllib.request
@@ -112,6 +113,16 @@ def main():
             return 0
 
     size = head_size(a.url)
+    if want and size and os.path.exists(partial) and os.path.getsize(partial) == size \
+            and not os.path.exists(partial + ".aria2"):
+        # aria2 finished this file while its job wasn't running; just check it
+        print(f"{name} is already downloaded, checking it", flush=True)
+        if sha256(partial) == want:
+            print("sha256 OK")
+            os.replace(partial, final)
+            print(f"done: {final}")
+            return 0
+        print("checksum differs, asking aria2 to continue it")
     have = os.path.getsize(partial) if os.path.exists(partial) else 0
     need = max(size - have, 0)
     if a.guard:
@@ -225,4 +236,16 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except urllib.error.HTTPError as e:
+        print(f"server answered {e.code} for {e.url}")
+        if e.code == 429 or e.code >= 500:
+            print("PAUSE: the server is busy")
+            sys.exit(PAUSE)
+        sys.exit(1)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # No internet, or aria2 too busy to answer (on exFAT it blocks while a big file grows).
+        # Not this job's fault: on 2026-12-14 this marked 18 downloads as failed in 9 minutes.
+        print(f"PAUSE: no connection to the server or to aria2 ({getattr(e, 'reason', e)})")
+        sys.exit(PAUSE)

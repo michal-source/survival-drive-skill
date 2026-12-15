@@ -12,7 +12,8 @@ Usage:
   sd status [--json]               what's done, running, queued, failed
   sd log <id> [-n LINES]           tail a job's log
   sd retry <id>                    re-queue a failed/paused job now
-                                   (paused jobs also retry on their own every 2 min)
+                                   (not needed normally: paused jobs try again every 2 min,
+                                   failed ones after 2, 10, 30 min, 1 h, 3 h, then every 6 h)
   sd cancel <id>                   mark a queued job cancelled
   sd worker [--lane cpu]           run one lane's queue (sd-worker / sd-worker-cpu services)
 """
@@ -158,7 +159,7 @@ def set_state(jid, state, **kw):
 
 
 def cmd_retry(args):
-    set_state(args[0], "queued", reason="", paused_at=0)
+    set_state(args[0], "queued", reason="", paused_at=0, retry_at=0, fails=0, bad_sums=0)
 
 
 def cmd_first(args):
@@ -180,6 +181,33 @@ def cmd_cancel(args):
 # if the problem is still there, so a re-plugged drive or freed space resumes on its own.
 PAUSE_RC = 75
 PAUSE_RETRY_S = int(os.environ.get("SD_PAUSE_RETRY_S", "120"))
+
+# A job that fails is tried again on its own after these waits (seconds), then every last one.
+# It only stays "failed" after MAX_FAILS in a row (cpu lane: 3), or 3 bad checksums (each one
+# costs a full download). An attempt that worked for over 10 minutes starts the count again.
+RETRY_S = [int(x) for x in os.environ.get("SD_RETRY_S", "120,600,1800,3600,10800,21600").split(",")]
+MAX_FAILS = {"main": 20, "cpu": 3}
+
+
+def due(j):
+    """A paused job whose time to try again has come."""
+    return j["state"] == "paused" and time.time() >= (j.get("retry_at") or j.get("paused_at", 0) + PAUSE_RETRY_S)
+
+
+def failed(job, rc):
+    """Plan the next try of a failed job, or mark it failed for good."""
+    lane = job.get("lane", "main")
+    ran = time.time() - datetime.datetime.fromisoformat(job["started"]).timestamp()
+    fails = 1 if ran > 600 else job.get("fails", 0) + 1
+    text = open(os.path.join(LOGS, job["id"] + ".log"), errors="replace").read().rsplit("\n=== ", 2)
+    sums = job.get("bad_sums", 0) + ("CHECKSUM MISMATCH" in "".join(text[-2:]))
+    common = {"rc": rc, "finished": now(), "fails": fails, "bad_sums": sums}
+    if fails >= MAX_FAILS.get(lane, 3) or sums >= 3:
+        set_state(job["id"], "failed", retry_at=0, reason=f"gave up after {fails} tries, see log", **common)
+        return
+    at = time.time() + RETRY_S[min(fails, len(RETRY_S)) - 1]
+    set_state(job["id"], "paused", retry_at=at, paused_at=time.time(), **common,
+              reason=f"failed {fails}x, next try {datetime.datetime.fromtimestamp(at):%d.%m. %H:%M}")
 
 
 def pause_reason(jid):
@@ -206,11 +234,11 @@ def cmd_worker(args):
     while not stop:
         with Locked():
             js = [j for j in jobs() if j.get("lane", "main") == lane]
-            # resume an interrupted job first (reboot / service restart), then the oldest queued
+            # resume an interrupted job first (reboot / service restart), then the oldest queued;
+            # a paused or failed job keeps its place and is tried again when its wait is over
             nxt = next((j for j in js if j["state"] == "running"), None) or \
-                  next((j for j in sorted(js, key=lambda j: -j.get("prio", 0)) if j["state"] == "queued"), None) or \
-                  next((j for j in js if j["state"] == "paused" and
-                        time.time() - j.get("paused_at", 0) > PAUSE_RETRY_S), None)
+                  next((j for j in sorted(js, key=lambda j: -j.get("prio", 0))
+                        if j["state"] == "queued" or due(j)), None)
             if nxt:
                 nxt["state"] = "running"
                 nxt["started"] = now()
@@ -259,10 +287,9 @@ def cmd_worker(args):
             set_state(nxt["id"], "done", rc=rc, finished=now())
         elif rc == PAUSE_RC:
             set_state(nxt["id"], "paused", rc=rc, finished=now(), paused_at=time.time(),
-                      reason=pause_reason(nxt["id"]))
+                      retry_at=0, reason=pause_reason(nxt["id"]))
         else:
-            set_state(nxt["id"], "failed", rc=rc, finished=now(),
-                      reason="see log")
+            failed(nxt, rc)
 
 
 def main():

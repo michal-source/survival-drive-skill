@@ -114,6 +114,8 @@ Because the file list is on the drive, not on the machine, the machine can be re
 booted live, can become a new updating machine, and any disk can become a copy, without this repo or the internet.
 Copies for other people will leave out your private files and anything whose licence doesn't allow sharing.
 
+A download that stops, because of a reboot, no internet or a busy server, continues by itself. Failed ones are tried again for days.
+
 ## Getting started
 
 You need an Ubuntu 26.04 PC that can run for days and a USB disk of 256 GB or more **that may be erased**.
