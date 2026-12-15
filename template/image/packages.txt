@@ -1,0 +1,61 @@
+# Live OS package list (spec §4). One package per line; comments allowed.
+# --- base, boot ---
+ubuntu-minimal
+linux-generic
+linux-firmware
+casper
+initramfs-tools
+systemd-sysv
+systemd-timesyncd
+locales
+tzdata
+console-setup
+keyboard-configuration
+sudo
+# --- kiosk + fallback desktop (Wayland) ---
+firefox-esr
+labwc
+foot
+thunar
+evince
+fonts-dejavu-core
+fonts-noto-core
+fonts-noto-color-emoji
+libgl1-mesa-dri
+mesa-vulkan-drivers
+xwayland
+# --- hardware, storage, network ---
+network-manager
+wpasupplicant
+exfatprogs
+exfat-fuse
+e2fsprogs
+dosfstools
+pciutils
+usbutils
+lshw
+nftables
+# --- app runtime (librarian runs from the data partition) ---
+python3
+python3-numpy
+libgomp1
+curl
+# --- rescue kit ---
+gparted
+testdisk
+gddrescue
+smartmontools
+nvme-cli
+ntfs-3g
+chntpw
+clonezilla
+memtester
+stress-ng
+memtest86+
+# console mode (keyboard only)
+lynx
+dialog
+mc
+poppler-utils
+less
+kbd

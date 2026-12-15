@@ -1,0 +1,17 @@
+[Unit]
+Description=Survival Drive job queue worker
+After=network-online.target sd-aria2.service
+
+[Service]
+ExecStart=%h/survival-drive/bin/sd worker
+Restart=always
+RestartSec=30
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=300%
+TimeoutStopSec=60
+# SIGTERM goes to the worker only; it stops the job itself and marks it for resume.
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

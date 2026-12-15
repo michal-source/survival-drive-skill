@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><decoration>client</decoration><gap>0</gap></core>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no" />
+  </windowRules>
+  <keyboard>
+    <keybind key="A-F4"><action name="Close" /></keybind>
+  </keyboard>
+  <mouse><default /></mouse>
+</labwc_config>

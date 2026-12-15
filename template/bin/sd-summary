@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""sd-summary — one flat, stable status file for dashboards (Home Assistant bridge).
+
+Writes ~/.local/state/survival-drive/summary.json (atomic), run every minute by
+sd-summary.timer. Read-only towards everything else. Schema version: "schema": 1.
+Fields are documented in docs/summary-schema.md; new fields may be added, existing
+ones keep their meaning.
+"""
+import datetime, json, os, re, shutil, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sdlib import STATE, conf, marker, mount_of, now, rpc, write_json  # noqa: E402
+
+OUT = os.path.join(STATE, "summary.json")
+DATE = re.compile(r"\d{4}-\d{2}$")
+
+
+def installed(have, want):
+    """True if version `have` already covers `want` (dates compare, hashes must match)."""
+    if DATE.match(have) and DATE.match(want):
+        return have >= want
+    return have == want
+
+
+def load(name):
+    try:
+        with open(os.path.join(STATE, name)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def jobs():
+    q = os.path.join(STATE, "queue")
+    out = []
+    for n in sorted(os.listdir(q)):
+        if n.endswith(".json"):
+            try:
+                out.append(json.load(open(os.path.join(q, n))))
+            except ValueError:
+                pass
+    return out
+
+
+def main():
+    c = conf()
+    data = os.path.realpath(c.get("DATA_DIR", "/mnt/SURVIVAL_DATA"))
+    js = jobs()
+    by = lambda s: [j for j in js if j["state"] == s]
+    running, paused, failed = by("running"), by("paused"), by("failed")
+
+    dl = {"bytes_done": 0, "bytes_total": 0, "percent": None, "speed_bps": 0, "eta_s": None,
+          "file": None}
+    limit = None
+    try:
+        act = rpc("aria2.tellActive", ["completedLength", "totalLength", "downloadSpeed", "files"],
+                  wait=0)
+        g = rpc("aria2.getGlobalOption", wait=0)
+        limit = int(g.get("max-overall-download-limit", "0"))
+        if act:
+            d = act[0]
+            done, tot, sp = int(d["completedLength"]), int(d["totalLength"]), int(d["downloadSpeed"])
+            dl = {"bytes_done": done, "bytes_total": tot,
+                  "percent": round(100 * done / tot, 1) if tot else None, "speed_bps": sp,
+                  "eta_s": int((tot - done) / sp) if sp and tot else None,
+                  "file": os.path.basename(d["files"][0]["path"]) if d.get("files") else None}
+    except Exception:
+        pass
+
+    if running:
+        state = "downloading" if dl["file"] else "working"
+    elif paused:
+        state = "paused"
+    elif by("queued"):
+        state = "queued"
+    else:
+        state = "idle"
+
+    drive = {"path": data, "attached": bool(mount_of(data)), "label": None, "free_gb": None,
+             "reserve_gb": None, "profile": None, "items": 0, "content_gb": 0,
+             "newest_content": None, "oldest_content": None}
+    m = marker(data) if drive["attached"] else None
+    if m:
+        drive.update(label=m.get("label"), reserve_gb=m.get("reserve_gb"), profile=m.get("profile"))
+        try:
+            drive["free_gb"] = round(shutil.disk_usage(data).free / 1e9, 1)
+            man = json.load(open(os.path.join(data, "manifest.json")))["items"]
+            # models carry a git hash as version; only YYYY-MM dates belong here
+            vers = sorted(v["version"] for v in man.values() if DATE.match(v.get("version") or ""))
+            drive.update(items=len(man), content_gb=round(sum(v["size"] for v in man.values()) / 1e9, 1),
+                         newest_content=vers[-1] if vers else None, oldest_content=vers[0] if vers else None)
+        except (OSError, ValueError, KeyError):
+            pass
+
+    pend = load("pending-updates.json") or {"items": {}}
+    try:   # drop updates that have been installed since the last --check
+        inst = json.load(open(os.path.join(data, "manifest.json")))["items"]
+        pend["items"] = {k: v for k, v in pend["items"].items()
+                         if not installed(inst.get(k, {}).get("version", ""), v["version"])}
+    except (OSError, ValueError, KeyError):
+        pass
+    today = datetime.datetime.now().astimezone()
+    ready = [k for k, v in pend["items"].items()
+             if datetime.datetime.fromisoformat(v["held_until"]) <= today]
+    st = load("surface-test.json")
+    ver = load("verify.json")
+
+    write_json(OUT, {
+        "schema": 1,
+        "updated": now(),
+        "state": state,                       # downloading | working | paused | queued | idle
+        "current_job": running[0]["id"] if running else None,
+        "download": dl,
+        "speed_limit_bps": limit,             # 0 = unlimited
+        "queue": {"running": len(running), "queued": len(by("queued")), "paused": len(paused),
+                  "failed": len(failed), "done": len(by("done"))},
+        "paused_reason": paused[0].get("reason") if paused else None,
+        "last_failed": ({k: failed[-1].get(k) for k in ("id", "reason", "finished")}
+                        if failed else None),
+        "drive": drive,
+        "updates": {"checked": pend.get("checked"), "pending": len(pend["items"]),
+                    "ready": len(ready),
+                    "ready_gb": round(sum(pend["items"][k]["size"] for k in ready) / 1e9, 2)},
+        "health": ({"verdict": st.get("verdict"), "stage": st.get("stage"),
+                    "pending_sectors": (st.get("after") or st.get("before") or {}).get("pending"),
+                    "reallocated": (st.get("after") or st.get("before") or {}).get("realloc"),
+                    "checked": st.get("updated"), "serial": st.get("serial")} if st else None),
+        "verify": ver,                        # {"when","mode","items","problems"} or null
+    })
+
+
+if __name__ == "__main__":
+    main()

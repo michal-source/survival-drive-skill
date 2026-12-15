@@ -1,0 +1,151 @@
+{
+ "_doc": "Topic map (spec 5.1 layer 1): the librarian picks 1-3 areas, then searches only their content files. Items by catalogue id; the app skips items not on the drive.",
+ "areas": {
+  "medicine": {
+   "cs": "zdraví, nemoci, zranění, první pomoc, léky, porod, děti",
+   "en": "health, illness, injury, first aid, medicines, childbirth",
+   "items": [
+    "mdwiki_en_all_maxi",
+    "wikipedia_en_medicine_maxi",
+    "wikiskripta_cs_all_maxi",
+    "zimgit-medicine_en",
+    "medicalsciences.stackexchange.com_en_all"
+   ]
+  },
+  "water": {
+   "cs": "pitná voda, čištění vody, studna, filtrace, sanitace",
+   "en": "drinking water, purification, wells, filtering, sanitation",
+   "items": [
+    "zimgit-water_en",
+    "appropedia_en_all_maxi"
+   ]
+  },
+  "food": {
+   "cs": "jídlo, vaření, konzervace, zahrada, pěstování, sběr rostlin, zvířata",
+   "en": "food, cooking, preserving, gardening, growing, foraging, livestock",
+   "items": [
+    "zimgit-food-preparation_en",
+    "publicdomainrecipes.com_en_all",
+    "gardening.stackexchange.com_en_all",
+    "cooking.stackexchange.com_en_all",
+    "homebrew.stackexchange.com_en_all",
+    "gardenology_en_all",
+    "canadian-prepper_en_preppingfood"
+   ]
+  },
+  "energy": {
+   "cs": "elektřina, solární panely, baterie, topení, palivo, off-grid",
+   "en": "electricity, solar, batteries, heating, fuel, off-grid",
+   "items": [
+    "appropedia_en_all_maxi",
+    "sustainability.stackexchange.com_en_all",
+    "energypedia_en_all_maxi",
+    "solar.lowtechmagazine.com_mul_all"
+   ]
+  },
+  "home_repair": {
+   "cs": "opravy domu, nářadí, instalace, voda, elektro v domě, dřevo, šití",
+   "en": "home repair, tools, plumbing, wiring, woodworking, sewing, fixing devices",
+   "items": [
+    "ifixit_en_all",
+    "diy.stackexchange.com_en_all",
+    "engineering.stackexchange.com_en_all",
+    "bicycles.stackexchange.com_en_all",
+    "woodworking.stackexchange.com_en_all"
+   ]
+  },
+  "cars": {
+   "cs": "auto, motor, pneumatiky, kolo, opravy vozidel",
+   "en": "car, engine, tyres, bicycle, vehicle repair",
+   "items": [
+    "mechanics.stackexchange.com_en_all"
+   ]
+  },
+  "radio_electronics": {
+   "cs": "radiostanice, vysílačky, radioamatéři, elektronika, Meshtastic",
+   "en": "radio, amateur radio, electronics, Raspberry Pi, Arduino, mesh networks",
+   "items": [
+    "electronics.stackexchange.com_en_all",
+    "ham.stackexchange.com_en_all",
+    "dsp.stackexchange.com_en_all",
+    "raspberrypi.stackexchange.com_en_all",
+    "arduino.stackexchange.com_en_all"
+   ]
+  },
+  "preparedness": {
+   "cs": "krize, přežití, evakuace, uzly, venku, zima, nouzové situace",
+   "en": "emergencies, survival, evacuation, knots, outdoors, cold weather",
+   "items": [
+    "armypubs_en_all",
+    "zimgit-post-disaster_en",
+    "zimgit-knots_en",
+    "outdoors.stackexchange.com_en_all",
+    "lifehacks.stackexchange.com_en_all",
+    "crafts.stackexchange.com_en_all",
+    "canadian-prepper_en_winterprepping"
+   ]
+  },
+  "general": {
+   "cs": "obecné znalosti, encyklopedie, historie, zeměpis, osobnosti",
+   "en": "general knowledge, encyclopedia, history, geography, people",
+   "items": [
+    "wikipedia_en_all_nopic",
+    "wikipedia_cs_all_nopic",
+    "wikipedia_en_all_maxi",
+    "wikipedia_cs_all_maxi",
+    "wikipedia_de_all_maxi"
+   ]
+  },
+  "science_education": {
+   "cs": "věda, matematika, fyzika, chemie, biologie, učebnice",
+   "en": "science, maths, physics, chemistry, biology, textbooks",
+   "items": [
+    "biology.stackexchange.com_en_all",
+    "khanacademy_en_all",
+    "libretexts.org_en_bio",
+    "libretexts.org_en_chem",
+    "libretexts.org_en_eng",
+    "libretexts.org_en_geo",
+    "libretexts.org_en_human",
+    "libretexts.org_en_k12",
+    "libretexts.org_en_math",
+    "libretexts.org_en_med",
+    "libretexts.org_en_phys",
+    "libretexts.org_en_socialsci",
+    "libretexts.org_en_stats",
+    "libretexts.org_en_workforce",
+    "libretexts.org_en_biz",
+    "wiktionary_en_all_nopic",
+    "wiktionary_cs_all_nopic",
+    "wikibooks_en_all_maxi",
+    "wikibooks_cs_all_maxi",
+    "wikiversity_en_all_maxi",
+    "open-textbook-library_en_all",
+    "milneopentextbooks.org_en_all",
+    "phet_en_all",
+    "phet_cs_all"
+   ]
+  },
+  "books_children": {
+   "cs": "knihy, literatura, pohádky, dětské knihy, cestování",
+   "en": "books, literature, stories, children's books, travel",
+   "items": [
+    "gutenberg_mul_all",
+    "wikivoyage_en_all_maxi",
+    "wikivoyage_de_all_maxi",
+    "wikisource_en_all_maxi",
+    "wikisource_de_all_maxi",
+    "wikisource_cs_all_maxi",
+    "booksdash_en_all",
+    "africanstorybook.org_mul_all"
+   ]
+  }
+ },
+ "fallback_items": [
+  "wikipedia_en_all_nopic",
+  "wikipedia_cs_all_nopic",
+  "wikipedia_en_all_maxi",
+  "wikipedia_cs_all_maxi",
+  "wikipedia_de_all_maxi"
+ ]
+}

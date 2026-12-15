@@ -1,0 +1,22 @@
+[Unit]
+Description=Survival Drive aria2 download daemon (RPC on 127.0.0.1:6800)
+After=network-online.target
+
+[Service]
+ExecStartPre=/usr/bin/touch %h/.local/state/survival-drive/aria2/session
+ExecStart=/bin/sh -c 'exec /usr/bin/aria2c --enable-rpc --rpc-listen-all=false --rpc-listen-port=6800 \
+  --rpc-secret="$(cat %h/.local/state/survival-drive/aria2/rpc-secret)" \
+  --input-file=%h/.local/state/survival-drive/aria2/session \
+  --save-session=%h/.local/state/survival-drive/aria2/session --save-session-interval=60 \
+  --dir=%h/survival-drive-work/downloads --continue=true --auto-file-renaming=false \
+  --max-connection-per-server=4 --split=4 --min-split-size=20M --file-allocation=none --stream-piece-selector=inorder --auto-save-interval=10 \
+  --max-concurrent-downloads=2 --max-overall-download-limit=2441K \
+  --log=%h/.local/state/survival-drive/log/aria2.log --log-level=notice'
+ExecStartPost=/bin/sh -c 'sleep 3; %h/survival-drive/bin/sd-ratecap'
+Restart=always
+RestartSec=30
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,7 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>Survival Drive</title>
+<style>body{font:20px/1.5 system-ui,sans-serif;background:#fafaf7;color:#1d1d1f;display:grid;place-items:center;height:95vh;margin:0}</style></head>
+<body><div><h1>Survival Drive</h1><p>Spouštím knihovnu… / Starting the library…</p><p id="s" style="color:#666"></p></div>
+<script>
+let n=0;async function t(){n++;document.getElementById('s').textContent=n>40?'Trvá to déle než obvykle. Je disk SURVIVAL připojený? / Taking longer than usual. Is the SURVIVAL drive connected?':'';
+try{await fetch('http://127.0.0.1:8080/api/status',{mode:'no-cors'});location.replace('http://127.0.0.1:8080/');}catch(e){setTimeout(t,1500);}}t();
+</script></body></html>

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Start kiwix-serve for the drive's library, bound to 127.0.0.1 only.
+# Waits for the drive; --monitorLibrary reloads when update.sh rewrites library.xml.
+set -u
+REPO="$(dirname "$(readlink -f "$0")")/.."
+. "$REPO/config/sd.conf"
+[ -f ~/.config/survival-drive/local.conf ] && . ~/.config/survival-drive/local.conf
+LIB="$DATA_DIR/zim/library.xml"
+until [ -f "$LIB" ]; do sleep 30; done
+cd "$DATA_DIR/zim"
+exec "$REPO/vendor/kiwix/kiwix-serve" --address=127.0.0.1 --port="${KIWIX_PORT:-8090}" \
+  --monitorLibrary --library "$LIB"

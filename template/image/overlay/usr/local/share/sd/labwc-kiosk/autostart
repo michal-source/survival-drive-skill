@@ -1,0 +1,2 @@
+# kiosk: one full-screen browser; closing it ends the session (back to the console menu)
+firefox-esr --kiosk file:///usr/local/share/sd/loading.html; labwc --exit

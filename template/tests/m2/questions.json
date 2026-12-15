@@ -1,0 +1,328 @@
+{
+ "_doc": "M2 search gate (T2.1-T2.5). expect = acceptable article titles (case-insensitive exact title match in any content file). Draft by Claude, to be reviewed by the owner.",
+ "status": "draft, not yet reviewed",
+ "questions": [
+  {
+   "id": "en01",
+   "lang": "en",
+   "q": "How long should water be boiled to make it safe to drink?",
+   "expect": [
+    "Water purification",
+    "Boiling",
+    "Portable water purification",
+    "Water disinfection"
+   ]
+  },
+  {
+   "id": "en02",
+   "lang": "en",
+   "q": "What are the signs of hypothermia and how do you treat it?",
+   "expect": [
+    "Hypothermia"
+   ]
+  },
+  {
+   "id": "en03",
+   "lang": "en",
+   "q": "How do I treat a burn on the skin?",
+   "expect": [
+    "Burn",
+    "Burns"
+   ]
+  },
+  {
+   "id": "en04",
+   "lang": "en",
+   "q": "What is the maximum daily dose of paracetamol for an adult?",
+   "expect": [
+    "Paracetamol",
+    "Acetaminophen",
+    "Paracetamol poisoning"
+   ]
+  },
+  {
+   "id": "en05",
+   "lang": "en",
+   "q": "How do you perform CPR on an adult?",
+   "expect": [
+    "Cardiopulmonary resuscitation",
+    "CPR"
+   ]
+  },
+  {
+   "id": "en06",
+   "lang": "en",
+   "q": "How do I stop severe bleeding from a leg wound?",
+   "expect": [
+    "Tourniquet",
+    "Bleeding",
+    "Hemostasis",
+    "First aid",
+    "Pressure"
+   ]
+  },
+  {
+   "id": "en07",
+   "lang": "en",
+   "q": "What are the symptoms of carbon monoxide poisoning?",
+   "expect": [
+    "Carbon monoxide poisoning"
+   ]
+  },
+  {
+   "id": "en08",
+   "lang": "en",
+   "q": "How do you make sauerkraut at home?",
+   "expect": [
+    "Sauerkraut"
+   ]
+  },
+  {
+   "id": "en09",
+   "lang": "en",
+   "q": "What does a solar charge controller do?",
+   "expect": [
+    "Charge controller",
+    "Solar charge controller",
+    "MPPT",
+    "Maximum power point tracking"
+   ]
+  },
+  {
+   "id": "en10",
+   "lang": "en",
+   "q": "How do you tie a bowline knot?",
+   "expect": [
+    "Bowline"
+   ]
+  },
+  {
+   "id": "en11",
+   "lang": "en",
+   "q": "How do you make oral rehydration solution for diarrhea?",
+   "expect": [
+    "Oral rehydration therapy",
+    "Oral rehydration solution",
+    "Diarrhea"
+   ]
+  },
+  {
+   "id": "en12",
+   "lang": "en",
+   "q": "How can I recognise a stroke?",
+   "expect": [
+    "Stroke",
+    "FAST (stroke)",
+    "Face Arm Speech Time"
+   ]
+  },
+  {
+   "id": "en13",
+   "lang": "en",
+   "q": "How can you start a fire without matches?",
+   "expect": [
+    "Fire making",
+    "Fire drill",
+    "Bow drill",
+    "Fire striker",
+    "Fire piston",
+    "Ferrocerium"
+   ]
+  },
+  {
+   "id": "en14",
+   "lang": "en",
+   "q": "How should potatoes be stored over the winter?",
+   "expect": [
+    "Potato storage",
+    "Root cellar",
+    "Potato"
+   ]
+  },
+  {
+   "id": "en15",
+   "lang": "en",
+   "q": "Which frequencies does PMR446 radio use?",
+   "expect": [
+    "PMR446"
+   ]
+  },
+  {
+   "id": "cs16",
+   "lang": "cs",
+   "q": "Jak poskytnout první pomoc při zástavě srdce?",
+   "expect": [
+    "Kardiopulmonální resuscitace",
+    "Resuscitace",
+    "Neodkladná resuscitace",
+    "Zástava oběhu"
+   ]
+  },
+  {
+   "id": "cs17",
+   "lang": "cs",
+   "q": "Jak se ošetřuje popálenina?",
+   "expect": [
+    "Popálenina",
+    "Popáleniny"
+   ]
+  },
+  {
+   "id": "cs18",
+   "lang": "cs",
+   "q": "Jaké jsou příznaky klíšťové encefalitidy?",
+   "expect": [
+    "Klíšťová encefalitida"
+   ]
+  },
+  {
+   "id": "cs19",
+   "lang": "cs",
+   "q": "Co dělat při alergické reakci po bodnutí hmyzem?",
+   "expect": [
+    "Anafylaxe",
+    "Anafylaktický šok",
+    "Alergie na hmyzí jed",
+    "Alergie"
+   ]
+  },
+  {
+   "id": "cs20",
+   "lang": "cs",
+   "q": "Jak poznat otravu muchomůrkou zelenou?",
+   "expect": [
+    "Muchomůrka zelená",
+    "Otrava houbami",
+    "Faloidní syndrom"
+   ]
+  },
+  {
+   "id": "cs21",
+   "lang": "cs",
+   "q": "Jak se peče chléb z kvasu?",
+   "expect": [
+    "Kvásek",
+    "Kvas (pečivo)",
+    "Chléb",
+    "Kvas"
+   ]
+  },
+  {
+   "id": "cs22",
+   "lang": "cs",
+   "q": "Jak konzervovat maso uzením?",
+   "expect": [
+    "Uzení",
+    "Uzené maso"
+   ]
+  },
+  {
+   "id": "cs23",
+   "lang": "cs",
+   "q": "Jak funguje fotovoltaický článek?",
+   "expect": [
+    "Fotovoltaický článek",
+    "Fotovoltaika",
+    "Solární článek"
+   ]
+  },
+  {
+   "id": "cs24",
+   "lang": "cs",
+   "q": "Jak vydezinfikovat vodu chlórem?",
+   "expect": [
+    "Chlorace",
+    "Chlorace vody",
+    "Úprava vody",
+    "Dezinfekce vody",
+    "Pitná voda"
+   ]
+  },
+  {
+   "id": "cs25",
+   "lang": "cs",
+   "q": "Kdy se sázejí brambory?",
+   "expect": [
+    "Lilek brambor",
+    "Brambory",
+    "Brambor"
+   ]
+  },
+  {
+   "id": "cs26",
+   "lang": "cs",
+   "q": "Jak se léčí angína?",
+   "expect": [
+    "Angína",
+    "Tonzilitida",
+    "Akutní tonzilitida"
+   ]
+  },
+  {
+   "id": "cs27",
+   "lang": "cs",
+   "q": "Jaké je jednotné evropské číslo tísňového volání?",
+   "expect": [
+    "112",
+    "Tísňové volání",
+    "Jednotné evropské číslo tísňového volání"
+   ]
+  },
+  {
+   "id": "cs28",
+   "lang": "cs",
+   "q": "Jak rozdělat oheň křesadlem?",
+   "expect": [
+    "Křesadlo",
+    "Rozdělávání ohně",
+    "Oheň"
+   ]
+  },
+  {
+   "id": "cs29",
+   "lang": "cs",
+   "q": "Jaké jsou příznaky podchlazení?",
+   "expect": [
+    "Podchlazení",
+    "Hypotermie"
+   ]
+  },
+  {
+   "id": "cs30",
+   "lang": "cs",
+   "q": "Jak ošetřit zlomeninu ruky?",
+   "expect": [
+    "Zlomenina",
+    "Zlomeniny",
+    "Fraktura"
+   ]
+  }
+ ],
+ "not_found": [
+  {
+   "id": "nf1",
+   "lang": "en",
+   "q": "Who won yesterday's football match?"
+  },
+  {
+   "id": "nf2",
+   "lang": "cs",
+   "q": "Jaký je dnešní kurz eura?"
+  },
+  {
+   "id": "nf3",
+   "lang": "en",
+   "q": "What is the current price of bitcoin?"
+  },
+  {
+   "id": "nf4",
+   "lang": "cs",
+   "q": "Jaké bude zítra počasí v Brně?"
+  },
+  {
+   "id": "nf5",
+   "lang": "en",
+   "q": "What is my neighbour's phone number?"
+  }
+ ]
+}

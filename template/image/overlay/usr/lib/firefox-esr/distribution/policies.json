@@ -1,0 +1,42 @@
+{
+ "policies": {
+  "DisableTelemetry": true,
+  "DisableFirefoxStudies": true,
+  "DisableAppUpdate": true,
+  "DisablePocket": true,
+  "DontCheckDefaultBrowser": true,
+  "NoDefaultBookmarks": true,
+  "OverrideFirstRunPage": "",
+  "OverridePostUpdatePage": "",
+  "Homepage": {
+   "URL": "http://127.0.0.1:8080/",
+   "Locked": false,
+   "StartPage": "homepage"
+  },
+  "UserMessaging": {
+   "WhatsNew": false,
+   "ExtensionRecommendations": false,
+   "FeatureRecommendations": false,
+   "SkipOnboarding": true
+  },
+  "Preferences": {
+   "browser.cache.disk.enable": {
+    "Value": false,
+    "Status": "locked"
+   },
+   "browser.sessionstore.resume_from_crash": {
+    "Value": false,
+    "Status": "default"
+   },
+   "intl.locale.requested": {
+    "Value": "cs,en-US",
+    "Status": "default"
+   },
+   "datareporting.policy.dataSubmissionPolicyBypassNotification": {
+    "Value": true,
+    "Status": "locked"
+   }
+  },
+  "SkipTermsOfUse": true
+ }
+}

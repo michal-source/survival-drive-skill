@@ -1,0 +1,7 @@
+[Unit]
+Description=Survival Drive: write summary.json for dashboards
+
+[Service]
+Type=oneshot
+ExecStart=%h/survival-drive/bin/sd-summary
+Nice=10

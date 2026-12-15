@@ -1,0 +1,11 @@
+[Unit]
+Description=Survival Drive: saved settings (Wi-Fi, language, bookmarks)
+DefaultDependencies=no
+After=local-fs.target
+Before=NetworkManager.service getty@tty1.service sd-boot.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/sd-settings
+[Install]
+WantedBy=multi-user.target

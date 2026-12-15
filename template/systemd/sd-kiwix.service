@@ -1,0 +1,12 @@
+[Unit]
+Description=Survival Drive kiwix-serve (127.0.0.1:8090, library from the drive)
+After=default.target
+
+[Service]
+ExecStart=%h/survival-drive/bin/sd-kiwix
+Restart=always
+RestartSec=30
+Nice=5
+
+[Install]
+WantedBy=default.target

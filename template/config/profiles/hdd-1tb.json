@@ -1,0 +1,106 @@
+{
+ "_doc": "The first real drive (1 TB WD HDD): core + the library/education part of full-2tb that fits, without Stack Overflow and the 27B model.",
+ "name": "hdd-1tb",
+ "includes": [
+  "core-1tb"
+ ],
+ "exclude": [],
+ "items": [
+  {
+   "id": "gutenberg_mul_all"
+  },
+  {
+   "id": "khanacademy_en_all"
+  },
+  {
+   "id": "wikipedia_de_all_maxi"
+  },
+  {
+   "id": "libretexts.org_en_bio"
+  },
+  {
+   "id": "libretexts.org_en_chem"
+  },
+  {
+   "id": "libretexts.org_en_eng"
+  },
+  {
+   "id": "libretexts.org_en_geo"
+  },
+  {
+   "id": "libretexts.org_en_human"
+  },
+  {
+   "id": "libretexts.org_en_k12"
+  },
+  {
+   "id": "libretexts.org_en_math"
+  },
+  {
+   "id": "libretexts.org_en_med"
+  },
+  {
+   "id": "libretexts.org_en_phys"
+  },
+  {
+   "id": "libretexts.org_en_socialsci"
+  },
+  {
+   "id": "libretexts.org_en_stats"
+  },
+  {
+   "id": "libretexts.org_en_workforce"
+  },
+  {
+   "id": "libretexts.org_en_biz"
+  },
+  {
+   "id": "wiktionary_en_all_nopic"
+  },
+  {
+   "id": "wiktionary_cs_all_nopic"
+  },
+  {
+   "id": "wikibooks_en_all_maxi"
+  },
+  {
+   "id": "wikibooks_cs_all_maxi"
+  },
+  {
+   "id": "wikiversity_en_all_maxi"
+  },
+  {
+   "id": "wikivoyage_en_all_maxi"
+  },
+  {
+   "id": "wikivoyage_de_all_maxi"
+  },
+  {
+   "id": "wikisource_en_all_maxi"
+  },
+  {
+   "id": "wikisource_de_all_maxi"
+  },
+  {
+   "id": "wikisource_cs_all_maxi"
+  },
+  {
+   "id": "open-textbook-library_en_all"
+  },
+  {
+   "id": "milneopentextbooks.org_en_all"
+  },
+  {
+   "id": "booksdash_en_all"
+  },
+  {
+   "id": "africanstorybook.org_mul_all"
+  },
+  {
+   "id": "phet_en_all"
+  },
+  {
+   "id": "phet_cs_all"
+  }
+ ]
+}

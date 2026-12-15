@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Set aria2's global download limit for the time of day (day vs night), via its RPC.
+
+Reads DAY_LIMIT / NIGHT_LIMIT / NIGHT_START / NIGHT_END from config/sd.conf.
+`sd-ratecap --show` prints the limit aria2 currently uses.
+"""
+import json, os, sys, urllib.request, datetime
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(HOME, "survival-drive/config/sd.conf")
+SECRET = os.path.join(HOME, ".local/state/survival-drive/aria2/rpc-secret")
+
+
+def conf():
+    c = {}
+    for line in open(CONF):
+        line = line.split("#", 1)[0].strip()
+        if "=" in line:
+            k, v = line.split("=", 1)
+            c[k.strip()] = v.strip()
+    return c
+
+
+def rpc(method, *params):
+    token = "token:" + open(SECRET).read().strip()
+    body = json.dumps({"jsonrpc": "2.0", "id": "sd", "method": method,
+                       "params": [token, *params]}).encode()
+    req = urllib.request.Request("http://127.0.0.1:6800/jsonrpc", body,
+                                 {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.load(r)["result"]
+
+
+def wanted(c, hour):
+    s, e = int(c["NIGHT_START"]), int(c["NIGHT_END"])
+    night = (s <= hour < e) if s < e else (hour >= s or hour < e)
+    return c["NIGHT_LIMIT"] if night else c["DAY_LIMIT"]
+
+
+def main():
+    if "--show" in sys.argv:
+        print(rpc("aria2.getGlobalOption")["max-overall-download-limit"])
+        return
+    c = conf()
+    lim = wanted(c, datetime.datetime.now().hour)
+    rpc("aria2.changeGlobalOption", {"max-overall-download-limit": lim})
+    print(f"aria2 limit set to {lim}")
+
+
+if __name__ == "__main__":
+    main()

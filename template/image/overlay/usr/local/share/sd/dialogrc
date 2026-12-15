@@ -1,0 +1,11 @@
+# classic blue look
+use_shadow = ON
+use_colors = ON
+screen_color = (WHITE,BLUE,ON)
+dialog_color = (BLACK,WHITE,OFF)
+title_color = (BLUE,WHITE,ON)
+border_color = (WHITE,WHITE,ON)
+button_active_color = (WHITE,BLUE,ON)
+item_selected_color = (WHITE,BLUE,ON)
+tag_key_selected_color = (YELLOW,BLUE,ON)
+tag_key_color = (RED,WHITE,ON)

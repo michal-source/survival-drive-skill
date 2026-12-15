@@ -1,0 +1,2 @@
+#!/bin/bash
+exec lynx -cfg=/usr/local/share/sd/lynx.cfg -nopause -accept_all_cookies "${@:-http://127.0.0.1:8080/}"

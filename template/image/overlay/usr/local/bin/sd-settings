@@ -1,0 +1,21 @@
+#!/bin/bash
+# Saved settings live in /persist/<image-version>.img on SURVIVAL_OS (one file per OS image, spec §3/§4).
+# Holds only Wi-Fi connections, UI language and browser bookmarks. Corrupt file -> start clean.
+set -u
+grep -qw nosettings /proc/cmdline && { echo "settings disabled (boot option)"; exit 0; }
+VER=$(cat /etc/sd-image-version)
+MED=$(findmnt -n -o TARGET --source "$(blkid -L SURVIVAL_OS)" | head -1)
+[ -n "$MED" ] || { echo "SURVIVAL_OS not mounted; no saved settings"; exit 0; }
+mount -o remount,rw "$MED" || { echo "cannot write to SURVIVAL_OS; no saved settings"; exit 0; }
+mkdir -p "$MED/persist"; F="$MED/persist/$VER.img"
+if [ -f "$F" ] && ! e2fsck -p "$F" >/dev/null 2>&1; then
+  mv "$F" "$F.corrupt-$(date +%s)"; echo "settings file was damaged; starting clean"
+fi
+[ -f "$F" ] || { truncate -s ${SD_SETTINGS_MB:-1024}M "$F" && mkfs.ext4 -q -L sd-settings "$F"; }
+mkdir -p /var/lib/sd-settings && mount -o loop,noatime "$F" /var/lib/sd-settings || exit 0
+S=/var/lib/sd-settings
+mkdir -p $S/nm $S/mozilla $S/app
+bind() { mkdir -p "$2"; mount --bind "$1" "$2"; }
+bind $S/nm /etc/NetworkManager/system-connections
+chmod 700 $S/nm
+echo "settings: $F"

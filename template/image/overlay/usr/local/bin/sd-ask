@@ -1,0 +1,20 @@
+#!/bin/bash
+# Ask the librarian from the terminal. Answer + numbered sources; type a number to read a source in lynx.
+APP=http://127.0.0.1:8080; H=${XDG_RUNTIME_DIR:-/tmp}/sd-ask.history; T=$(mktemp); trap 'rm -f "$T"' EXIT
+history -r "$H" 2>/dev/null
+B=$(tput bold); N=$(tput sgr0); G=$(tput setaf 2)
+echo "${B}Knihovník / Librarian${N} – napište otázku česky nebo anglicky. Prázdný řádek = zpět."
+echo "Při ohrožení života volejte 112. / In a life-threatening emergency call 112."
+while :; do
+  echo; read -e -r -p "${G}otázka / question>${N} " q || break; [ -z "$q" ] && break
+  history -s "$q"; history -w "$H"
+  echo "Hledám… (obvykle 10–30 s, na slabém počítači déle) / searching…"
+  if ! curl -sS -m 600 -G --data-urlencode "q=$q" --data format=text "$APP/api/ask" > "$T" 2>/dev/null; then
+    echo "Knihovna neodpovídá (možná ještě startuje). / The library is not answering (it may still be starting)."; continue; fi
+  clear; echo "${B}$q${N}"; echo; fold -s -w "$(( $(tput cols) - 2 ))" "$T" | less -R -F -X
+  while :; do
+    read -r -p "${G}číslo zdroje k otevření, Enter = nová otázka / source number, Enter = new question>${N} " n
+    [ -z "$n" ] && break
+    u=$(grep -A1 "^\[$n\]" "$T" | tail -1 | tr -d ' '); [ -n "$u" ] && sd-lynx "$u" || echo "není / no such source"
+  done
+done

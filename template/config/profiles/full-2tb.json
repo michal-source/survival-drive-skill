@@ -1,0 +1,13 @@
+{
+ "_doc": "Spec 7.1 full.",
+ "name": "full-2tb",
+ "includes": [
+  "hdd-1tb"
+ ],
+ "exclude": [],
+ "items": [
+  {
+   "id": "stackoverflow.com_en_all"
+  }
+ ]
+}

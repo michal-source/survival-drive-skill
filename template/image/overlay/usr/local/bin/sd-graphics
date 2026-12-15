@@ -1,0 +1,11 @@
+#!/bin/bash
+# sd-graphics browser|desktop: start a Wayland session (labwc) on this tty; returns when it closes.
+# Kiosk runs on labwc (cage 0.2.1 aborts with Firefox ESR on this wlroots). Software rendering is allowed,
+# so it also works on PCs without a supported GPU driver (and in "safe graphics").
+export SD_SESSION=1 XDG_SESSION_TYPE=wayland MOZ_ENABLE_WAYLAND=1 WLR_RENDERER_ALLOW_SOFTWARE=1 \
+       XKB_DEFAULT_LAYOUT=us,cz XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle
+L=${XDG_RUNTIME_DIR:-/tmp}/sd-graphics.log; echo "== $(date) $1" >> "$L"
+case ${1:-browser} in
+  browser) labwc -C /usr/local/share/sd/labwc-kiosk 2>>"$L";;
+  desktop) labwc 2>>"$L";;
+esac

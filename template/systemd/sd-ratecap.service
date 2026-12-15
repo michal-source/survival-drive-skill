@@ -1,0 +1,8 @@
+[Unit]
+Description=Survival Drive: set aria2 speed limit for the time of day
+After=sd-aria2.service
+Requires=sd-aria2.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/survival-drive/bin/sd-ratecap

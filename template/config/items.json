@@ -1,0 +1,1358 @@
+{
+ "_doc": "Content catalogue: every item the drive can hold. Profiles pick from this. source.kiwix (+flavour) = Kiwix book, latest version resolved from library.kiwix.org, sha256 from download.kiwix.org. source.url = pinned file (models pinned to a Hugging Face commit). update.min_age_days = minimum time between replacements (big 90, small 30, models only on request). index = none|light|full (M2). shareable=false items are skipped by clone.sh --shareable.",
+ "items": [
+  {
+   "id": "wikipedia_en_all_nopic",
+   "name": "Wikipedia EN (no pictures)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_en_all",
+    "flavour": "nopic"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "general",
+   "index": "gate",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "wikipedia_cs_all_nopic",
+   "name": "Wikipedie CS (bez obrázků)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_cs_all",
+    "flavour": "nopic"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "general",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "mdwiki_en_all_maxi",
+   "name": "MDWiki medical encyclopedia",
+   "kind": "zim",
+   "source": {
+    "kiwix": "mdwiki_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "medicine",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikipedia_en_medicine_maxi",
+   "name": "WikiMed medical encyclopedia",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_en_medicine",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "medicine",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikiskripta_cs_all_maxi",
+   "name": "WikiSkripta (Czech medical wiki)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikiskripta_cs_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "medicine",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "armypubs_en_all",
+   "name": "US Army publications (field manuals)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "armypubs_en_all"
+   },
+   "licence": "US government work, public release",
+   "shareable": true,
+   "category": "manuals",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "ifixit_en_all",
+   "name": "iFixit repair guides",
+   "kind": "zim",
+   "source": {
+    "kiwix": "ifixit_en_all"
+   },
+   "licence": "CC BY-NC-SA",
+   "shareable": true,
+   "category": "repair",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "appropedia_en_all_maxi",
+   "name": "Appropedia (appropriate technology)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "appropedia_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "energy",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "zimgit-post-disaster_en",
+   "name": "Post-Disaster Resource Library",
+   "kind": "zim",
+   "source": {
+    "kiwix": "zimgit-post-disaster_en"
+   },
+   "licence": "various open (see ZIM)",
+   "shareable": true,
+   "category": "preparedness",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "zimgit-water_en",
+   "name": "Water Treatment Library",
+   "kind": "zim",
+   "source": {
+    "kiwix": "zimgit-water_en"
+   },
+   "licence": "various open (see ZIM)",
+   "shareable": true,
+   "category": "water",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "zimgit-food-preparation_en",
+   "name": "Food for Preppers",
+   "kind": "zim",
+   "source": {
+    "kiwix": "zimgit-food-preparation_en"
+   },
+   "licence": "various open (see ZIM)",
+   "shareable": true,
+   "category": "food",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "zimgit-medicine_en",
+   "name": "Medical Library (preppers)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "zimgit-medicine_en"
+   },
+   "licence": "various open (see ZIM)",
+   "shareable": true,
+   "category": "medicine",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "zimgit-knots_en",
+   "name": "A Library of Knots",
+   "kind": "zim",
+   "source": {
+    "kiwix": "zimgit-knots_en"
+   },
+   "licence": "various open (see ZIM)",
+   "shareable": true,
+   "category": "skills",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "publicdomainrecipes.com_en_all",
+   "name": "Public Domain Recipes",
+   "kind": "zim",
+   "source": {
+    "kiwix": "publicdomainrecipes.com_en_all"
+   },
+   "licence": "public domain",
+   "shareable": true,
+   "category": "food",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "qwen3.5-0.8b",
+   "name": "Qwen3.5 0.8B (tier 0, low memory)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf",
+    "version": "6ab461498e",
+    "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+    "size": 532517120,
+    "file": "Qwen3.5-0.8B-Q4_K_M.gguf"
+   },
+   "licence": "Apache-2.0",
+   "shareable": true,
+   "category": "model",
+   "role": "tier0-low",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "qwen3.5-2b",
+   "name": "Qwen3.5 2B (tier 0)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+    "version": "f6d5376be1",
+    "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "size": 1280835840,
+    "file": "Qwen3.5-2B-Q4_K_M.gguf"
+   },
+   "licence": "Apache-2.0",
+   "shareable": true,
+   "category": "model",
+   "role": "tier0",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "qwen3.5-4b",
+   "name": "Qwen3.5 4B (tier 1)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+    "version": "e87f176479",
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "size": 2740937888,
+    "file": "Qwen3.5-4B-Q4_K_M.gguf"
+   },
+   "licence": "Apache-2.0",
+   "shareable": true,
+   "category": "model",
+   "role": "tier1",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "wikipedia_en_all_maxi",
+   "name": "Wikipedia EN (with pictures)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "general",
+   "index": "gate",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "wikipedia_cs_all_maxi",
+   "name": "Wikipedie CS (s obrázky)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_cs_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "general",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "diy.stackexchange.com_en_all",
+   "name": "Home Improvement Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "diy.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "home",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "electronics.stackexchange.com_en_all",
+   "name": "Electronics Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "electronics.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "electronics",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "gardening.stackexchange.com_en_all",
+   "name": "Gardening Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "gardening.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "food",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "cooking.stackexchange.com_en_all",
+   "name": "Cooking Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "cooking.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "food",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "ham.stackexchange.com_en_all",
+   "name": "Amateur Radio Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "ham.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "radio",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "outdoors.stackexchange.com_en_all",
+   "name": "The Great Outdoors Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "outdoors.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "skills",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "engineering.stackexchange.com_en_all",
+   "name": "Engineering Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "engineering.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "repair",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "biology.stackexchange.com_en_all",
+   "name": "Biology Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "biology.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "science",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "medicalsciences.stackexchange.com_en_all",
+   "name": "Medical Sciences Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "medicalsciences.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "medicine",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "sustainability.stackexchange.com_en_all",
+   "name": "Sustainable Living Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "sustainability.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "energy",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "lifehacks.stackexchange.com_en_all",
+   "name": "Lifehacks Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "lifehacks.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "skills",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "mechanics.stackexchange.com_en_all",
+   "name": "Motor Vehicle Mechanics Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "mechanics.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "cars",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "bicycles.stackexchange.com_en_all",
+   "name": "Bicycles Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "bicycles.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "repair",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "crafts.stackexchange.com_en_all",
+   "name": "Arts & Crafts Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "crafts.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "skills",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "dsp.stackexchange.com_en_all",
+   "name": "Signal Processing Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "dsp.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "radio",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "raspberrypi.stackexchange.com_en_all",
+   "name": "Raspberry Pi Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "raspberrypi.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "electronics",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "arduino.stackexchange.com_en_all",
+   "name": "Arduino Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "arduino.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "electronics",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "woodworking.stackexchange.com_en_all",
+   "name": "Woodworking Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "woodworking.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "repair",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "homebrew.stackexchange.com_en_all",
+   "name": "Homebrewing Q&A",
+   "kind": "zim",
+   "source": {
+    "kiwix": "homebrew.stackexchange.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "food",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "gardenology_en_all",
+   "name": "Gardenology",
+   "kind": "zim",
+   "source": {
+    "kiwix": "gardenology_en_all"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "food",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "canadian-prepper_en_preppingfood",
+   "name": "Canadian Prepper: food prepping (video)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "canadian-prepper_en_preppingfood"
+   },
+   "licence": "creator's YouTube videos, Kiwix-packaged",
+   "shareable": false,
+   "category": "food",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "canadian-prepper_en_winterprepping",
+   "name": "Canadian Prepper: winter prepping (video)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "canadian-prepper_en_winterprepping"
+   },
+   "licence": "creator's YouTube videos, Kiwix-packaged",
+   "shareable": false,
+   "category": "preparedness",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "energypedia_en_all_maxi",
+   "name": "Energypedia",
+   "kind": "zim",
+   "source": {
+    "kiwix": "energypedia_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "energy",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "solar.lowtechmagazine.com_mul_all",
+   "name": "Low-tech Magazine",
+   "kind": "zim",
+   "source": {
+    "kiwix": "solar.lowtechmagazine.com_mul_all"
+   },
+   "licence": "CC BY-NC-SA",
+   "shareable": true,
+   "category": "energy",
+   "index": "full",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "openstreetmap-wiki_en_all_maxi",
+   "name": "OpenStreetMap Wiki",
+   "kind": "zim",
+   "source": {
+    "kiwix": "openstreetmap-wiki_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "maps",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "qwen3.5-9b",
+   "name": "Qwen3.5 9B (tier 2)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+    "version": "3885219b68",
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "size": 5680522464,
+    "file": "Qwen3.5-9B-Q4_K_M.gguf"
+   },
+   "licence": "Apache-2.0",
+   "shareable": true,
+   "category": "model",
+   "role": "tier2",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "qwen3.5-9b-mmproj",
+   "name": "Qwen3.5 9B image module",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/mmproj-F16.gguf",
+    "version": "3885219b68",
+    "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f",
+    "size": 918166080,
+    "file": "Qwen3.5-9B-mmproj-F16.gguf"
+   },
+   "licence": "Apache-2.0",
+   "shareable": true,
+   "category": "model",
+   "role": "tier2-vision",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "medgemma-4b",
+   "name": "MedGemma 4B (medical)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/medgemma-4b-it-GGUF/resolve/fa17ea2647ef236db91adfe1465a61ab6562cf2c/medgemma-4b-it-Q4_K_M.gguf",
+    "version": "fa17ea2647",
+    "sha256": "d842e8d2aca3fc5e613c5f9255e693768eeccae729e5c2653159eb79afe751f3",
+    "size": 2489894720,
+    "file": "medgemma-4b-it-Q4_K_M.gguf"
+   },
+   "licence": "Health AI Developer Foundations terms",
+   "shareable": false,
+   "category": "model",
+   "role": "medical",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "medgemma-4b-mmproj",
+   "name": "MedGemma 4B image module",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/unsloth/medgemma-4b-it-GGUF/resolve/fa17ea2647ef236db91adfe1465a61ab6562cf2c/mmproj-F16.gguf",
+    "version": "fa17ea2647",
+    "sha256": "1d45f34f8c2f1427a5555f400a63715b3e0c4191341fa2069d5205cb36195c33",
+    "size": 851252128,
+    "file": "medgemma-4b-mmproj-F16.gguf"
+   },
+   "licence": "Health AI Developer Foundations terms",
+   "shareable": false,
+   "category": "model",
+   "role": "medical-vision",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
+   "id": "gutenberg_mul_all",
+   "name": "Project Gutenberg (all languages, ~104,000 books)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "gutenberg_mul_all"
+   },
+   "licence": "public domain (US); check per country",
+   "shareable": true,
+   "category": "books",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "khanacademy_en_all",
+   "name": "Khan Academy (2023)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "khanacademy_en_all"
+   },
+   "licence": "CC BY-NC-SA",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "wikipedia_de_all_maxi",
+   "name": "Wikipedia DE (with pictures)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikipedia_de_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "general",
+   "index": "gate",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "libretexts.org_en_bio",
+   "name": "LibreTexts bio",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_bio"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_chem",
+   "name": "LibreTexts chem",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_chem"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_eng",
+   "name": "LibreTexts eng",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_eng"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_geo",
+   "name": "LibreTexts geo",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_geo"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_human",
+   "name": "LibreTexts human",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_human"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_k12",
+   "name": "LibreTexts k12",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_k12"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_math",
+   "name": "LibreTexts math",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_math"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_med",
+   "name": "LibreTexts med",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_med"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_phys",
+   "name": "LibreTexts phys",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_phys"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_socialsci",
+   "name": "LibreTexts socialsci",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_socialsci"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_stats",
+   "name": "LibreTexts stats",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_stats"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_workforce",
+   "name": "LibreTexts workforce",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_workforce"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "libretexts.org_en_biz",
+   "name": "LibreTexts biz",
+   "kind": "zim",
+   "source": {
+    "kiwix": "libretexts.org_en_biz"
+   },
+   "licence": "CC BY-NC-SA (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wiktionary_en_all_nopic",
+   "name": "Wiktionary EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wiktionary_en_all",
+    "flavour": "nopic"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "dictionary",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  },
+  {
+   "id": "wiktionary_cs_all_nopic",
+   "name": "Wikislovník CS",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wiktionary_cs_all",
+    "flavour": "nopic"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "dictionary",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikibooks_en_all_maxi",
+   "name": "Wikibooks EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikibooks_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikibooks_cs_all_maxi",
+   "name": "Wikiknihy CS",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikibooks_cs_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikiversity_en_all_maxi",
+   "name": "Wikiversity EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikiversity_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikivoyage_en_all_maxi",
+   "name": "Wikivoyage EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikivoyage_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "travel",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikivoyage_de_all_maxi",
+   "name": "Wikivoyage DE",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikivoyage_de_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "travel",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikisource_en_all_maxi",
+   "name": "Wikisource EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikisource_en_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "books",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikisource_de_all_maxi",
+   "name": "Wikisource DE",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikisource_de_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "books",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "wikisource_cs_all_maxi",
+   "name": "Wikisource CS",
+   "kind": "zim",
+   "source": {
+    "kiwix": "wikisource_cs_all",
+    "flavour": "maxi"
+   },
+   "licence": "CC BY-SA (see ZIM)",
+   "shareable": true,
+   "category": "books",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "open-textbook-library_en_all",
+   "name": "Open Textbook Library",
+   "kind": "zim",
+   "source": {
+    "kiwix": "open-textbook-library_en_all"
+   },
+   "licence": "CC (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "milneopentextbooks.org_en_all",
+   "name": "SUNY Milne Open Textbooks",
+   "kind": "zim",
+   "source": {
+    "kiwix": "milneopentextbooks.org_en_all"
+   },
+   "licence": "CC (varies)",
+   "shareable": true,
+   "category": "education",
+   "index": "light",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "booksdash_en_all",
+   "name": "Book Dash picture books (children)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "booksdash_en_all"
+   },
+   "licence": "CC BY",
+   "shareable": true,
+   "category": "children",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "africanstorybook.org_mul_all",
+   "name": "African Storybook (children)",
+   "kind": "zim",
+   "source": {
+    "kiwix": "africanstorybook.org_mul_all"
+   },
+   "licence": "CC BY",
+   "shareable": true,
+   "category": "children",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "phet_en_all",
+   "name": "PhET simulations EN",
+   "kind": "zim",
+   "source": {
+    "kiwix": "phet_en_all"
+   },
+   "licence": "CC BY",
+   "shareable": true,
+   "category": "education",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "phet_cs_all",
+   "name": "PhET simulace CS",
+   "kind": "zim",
+   "source": {
+    "kiwix": "phet_cs_all"
+   },
+   "licence": "CC BY",
+   "shareable": true,
+   "category": "education",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 30
+   }
+  },
+  {
+   "id": "stackoverflow.com_en_all",
+   "name": "Stack Overflow",
+   "kind": "zim",
+   "source": {
+    "kiwix": "stackoverflow.com_en_all"
+   },
+   "licence": "CC BY-SA",
+   "shareable": true,
+   "category": "programming",
+   "index": "none",
+   "update": {
+    "check_days": 7,
+    "min_age_days": 90
+   }
+  }
+ ],
+ "_index_doc": "index: full = per passage (small critical collections); light = one vector per article; gate = no semantic index until the M2 search gate shows it helps (word search only); none = not searched semantically"
+}

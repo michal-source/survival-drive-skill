@@ -1,0 +1,25 @@
+{
+ "_doc": "Czech words the small model mistranslates. Key: word stems (lower case, no accents), all must match the start of some word in the question. Value: the right English search term.",
+ "terms": {
+  "angin": "tonsillitis (NOT angina pectoris)",
+  "muchomurk zelen": "death cap mushroom (Amanita phalloides)",
+  "muchomurk": "Amanita mushroom",
+  "kresadl": "fire striker (ferrocerium)",
+  "klistov encefalit": "tick-borne encephalitis",
+  "klist": "tick (arachnid)",
+  "podchlazen": "hypothermia",
+  "popalenin": "burn injury",
+  "uzen": "smoking meat (food preservation)",
+  "kvas": "sourdough",
+  "brambor": "potato",
+  "zmij": "viper (adder) snake",
+  "spalnick": "measles",
+  "zardenk": "rubella",
+  "plane nestovic": "chickenpox",
+  "zloutenk": "jaundice, hepatitis",
+  "vzteklin": "rabies",
+  "kopriv": "nettle",
+  "studn": "water well",
+  "svic": "candle"
+ }
+}

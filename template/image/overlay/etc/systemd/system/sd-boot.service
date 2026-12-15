@@ -1,0 +1,11 @@
+[Unit]
+Description=Survival Drive: mount the data partition and start the library services
+After=sd-settings.service systemd-udev-settle.service local-fs.target
+Wants=systemd-udev-settle.service
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sd-boot
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Started from the autologin shell on tty1.
+#   boot option sd.text   -> console menu only (keyboard, no graphics)
+#   otherwise             -> full-screen browser; if graphics fail within 20 s, fall back to the console menu
+# Closing the browser opens the console menu (which can start the desktop or the browser again).
+export SD_SESSION=1
+if ! grep -qw sd.text /proc/cmdline; then
+  t=$(date +%s); sd-graphics browser; rc=$?
+  if [ $rc -ne 0 ] && [ $(( $(date +%s) - t )) -lt 20 ]; then
+    echo "Grafika se nespustila, přepínám do textového režimu. / Graphics failed; switching to text mode."; sleep 4
+  fi
+fi
+exec sd-console

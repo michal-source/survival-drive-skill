@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# sd-librarian: start the embedding server (8083), the tier 0 model (8082) and the librarian app (8080),
+# all on 127.0.0.1. Usage: sd-librarian [--model GGUF] [--no-ai]
+# Any part that can't start is skipped; the app then falls back (word search, no-AI answers).
+set -u
+R=$(cd "$(dirname "$0")/.." && pwd)
+. "$R/config/sd.conf"; [ -f ~/.config/survival-drive/local.conf ] && . ~/.config/survival-drive/local.conf
+DATA=${DATA_DIR:-/mnt/SURVIVAL_DATA}
+EMB=${EMB_MODEL:-$HOME/survival-drive-work/models/e5.gguf}
+MODEL=${TIER0_MODEL:-$(find "$DATA"/models -maxdepth 1 -iname "qwen3.5-2b*.gguf" 2>/dev/null | head -1)}
+NOAI=0
+while [ $# -gt 0 ]; do case $1 in --model) MODEL=$2; shift;; --no-ai) NOAI=1;; esac; shift; done
+pids=()
+trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
+L=$R/vendor/llama/llama-server
+PORTS=8083
+"$L" -m "$EMB" --embedding --pooling mean -t 2 -tb 2 -np 1 -c 512 -b 512 -ub 512 \
+     --host 127.0.0.1 --port 8083 --log-disable >/dev/null 2>&1 & pids+=($!)
+if [ $NOAI = 0 ] && [ -n "$MODEL" ] && [ -f "$MODEL" ]; then
+  "$L" -m "$MODEL" -c 4096 -t 4 -np 1 --host 127.0.0.1 --port 8082 --log-disable >/dev/null 2>&1 & pids+=($!)
+  echo "tier 0 model: $(basename "$MODEL")"; PORTS="8083 8082"
+else
+  echo "no AI model: search-only mode"
+fi
+for p in $PORTS; do for i in $(seq 60); do curl -sf http://127.0.0.1:$p/health >/dev/null && break; sleep 1; done; done
+"$R/vendor/pyenv/bin/python" "$R/app/server.py" --data "$DATA" --port ${APP_PORT:-8080} \
+     --kiwix http://127.0.0.1:${KIWIX_PORT:-8090} --topics "$R/config/topics.json" & pids+=($!)
+wait -n   # if any part dies, stop all (trap) so systemd restarts cleanly

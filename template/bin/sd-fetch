@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""sd-fetch URL DEST_DIR [--sha256 HEX | --sha256-url URL] [--name FILE]
+                [--stage DIR] [--guard DATA_DIR] [--reserve-gb N]
+
+Download one file through the aria2 daemon (resumable, speed-capped), wait for it,
+verify sha256, then move it into DEST_DIR atomically. Partial data lives in --stage
+(default DEST_DIR/.staging; must be on the same filesystem so the final move is a rename).
+
+--guard DATA_DIR: DATA_DIR is a survival drive. Before starting, check it is mounted,
+marked, and has room for the file plus the drive's reserve. While downloading, if the
+drive disappears, pause the aria2 download and exit 75 so the job can resume later.
+
+Exit codes: 0 ok, 1 failed (bad checksum, aria2 error), 75 paused (drive missing / low space).
+Safe to re-run after an interruption: aria2 continues the partial file.
+"""
+import argparse, os, shutil, sys, time, urllib.error, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sdlib import PAUSE, guard, rpc, sha256  # noqa: E402
+
+
+def head_size(url):
+    req = urllib.request.Request(url, method="HEAD")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return int(r.headers.get("Content-Length") or 0)
+
+
+def OPTS(stage, name):
+    # allow-piece-length-change: a partial file started with different piece sizes (e.g. via a
+    # metalink) can still be continued; aria2 re-checks and may re-download a few pieces.
+    # stream-piece-selector=inorder: by default aria2 starts its 4 connections at 0, 1/4, 1/2
+    # and 3/4 of the file. exFAT has no sparse files, so the kernel then zero-fills up to 3/4 of
+    # a 100 GB file in one write, and aria2 hangs (no download, no RPC) for 10+ minutes.
+    # In order, all connections work near the end of the data and the gaps stay small.
+    return {"dir": stage, "out": name, "continue": "true", "allow-piece-length-change": "true",
+            "stream-piece-selector": "inorder"}
+
+
+def mirrors(url):
+    """Direct mirror URLs for url, from its .meta4 if the server publishes one (Kiwix does).
+    Passing these to aria2 avoids its metalink step, which writes the small metalink file
+    at the same path as the partial download and breaks resuming after a crash."""
+    try:
+        import xml.etree.ElementTree as ET
+        with urllib.request.urlopen(url + ".meta4", timeout=30) as r:
+            root = ET.fromstring(r.read())
+        ns = {"m": "urn:ietf:params:xml:ns:metalink"}
+        urls = sorted(root.iterfind(".//m:url", ns), key=lambda u: int(u.get("priority", "999")))
+        out = [u.text.strip() for u in urls if u.text and u.text.startswith("http")][:5]
+        return out or [url]
+    except Exception:
+        return [url]
+
+
+def find_gid(partial):
+    """An aria2 download already writing this file (e.g. after a pause or restart)."""
+    for lst in (rpc("aria2.tellActive"), rpc("aria2.tellWaiting", 0, 1000),
+                rpc("aria2.tellStopped", 0, 1000)):
+        for d in lst:
+            for f in d.get("files", []):
+                if os.path.abspath(f.get("path", "")) == os.path.abspath(partial):
+                    if d["status"] in ("active", "waiting", "paused"):
+                        return d["gid"], d["status"]
+                    # stale result (error/removed/complete): forget it, start again with -c
+                    try:
+                        rpc("aria2.removeDownloadResult", d["gid"])
+                    except Exception:
+                        pass
+    return None, None
+
+
+def pause_out(gid, reason):
+    try:
+        rpc("aria2.forcePause", gid)
+    except Exception:
+        pass
+    print(f"PAUSE: {reason}", flush=True)
+    return PAUSE
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("url"); ap.add_argument("dest")
+    ap.add_argument("--sha256"); ap.add_argument("--sha256-url")
+    ap.add_argument("--name"); ap.add_argument("--stage")
+    ap.add_argument("--guard"); ap.add_argument("--reserve-gb", type=float, default=0)
+    a = ap.parse_args()
+
+    name = a.name or a.url.rstrip("/").split("/")[-1]
+    final = os.path.join(a.dest, name)
+    stage = a.stage or os.path.join(a.dest, ".staging")
+    partial = os.path.join(stage, name)
+
+    if a.guard:
+        why = guard(a.guard)
+        if why:
+            print(f"PAUSE: {why}")
+            return PAUSE
+    os.makedirs(stage, exist_ok=True)
+    os.makedirs(a.dest, exist_ok=True)
+
+    want = a.sha256
+    if not want and a.sha256_url:
+        with urllib.request.urlopen(a.sha256_url, timeout=30) as r:
+            want = r.read().decode().split()[0]
+
+    if os.path.exists(final):
+        if want and sha256(final) != want:
+            print(f"{final} exists but checksum differs; re-downloading")
+            os.remove(final)
+        else:
+            print(f"already present: {final}")
+            return 0
+
+    size = head_size(a.url)
+    have = os.path.getsize(partial) if os.path.exists(partial) else 0
+    need = max(size - have, 0)
+    if a.guard:
+        why = guard(a.guard, need)
+        if why:
+            print(f"PAUSE: {why}")
+            return PAUSE
+    elif size and shutil.disk_usage(a.dest).free < need + a.reserve_gb * 1e9:
+        print(f"PAUSE: need {(need + a.reserve_gb*1e9)/1e9:.1f} GB free (incl. reserve), "
+              f"have {shutil.disk_usage(a.dest).free/1e9:.1f} GB")
+        return PAUSE
+
+    uris = mirrors(a.url)
+    gid, st = find_gid(partial)
+    if gid and st == "paused":
+        rpc("aria2.unpause", gid)
+    if not gid:
+        gid = rpc("aria2.addUri", uris, OPTS(stage, name))
+    print(f"downloading {name} ({size/1e9:.2f} GB, {have/1e9:.2f} GB already here) gid={gid}",
+          flush=True)
+
+    last, down_since, seen, readds = 0, None, 0, 0
+    while True:
+        if a.guard:
+            why = guard(a.guard)
+            if why and "free space" not in why:      # drive pulled out mid-download
+                return pause_out(gid, why)
+        try:
+            s = rpc("aria2.tellStatus", gid, ["status", "completedLength", "totalLength",
+                                              "downloadSpeed", "errorMessage", "followedBy"])
+            down_since = None
+        except urllib.error.HTTPError:
+            # aria2 answers but no longer knows this gid (restarted without its session):
+            # hand the partial file to aria2 again; -c continues where the file ends.
+            gid, st = find_gid(partial)
+            if gid and st == "paused":
+                rpc("aria2.unpause", gid)
+            if not gid:
+                gid = rpc("aria2.addUri", uris, OPTS(stage, name))
+            have = os.path.getsize(partial) if os.path.exists(partial) else 0
+            print(f"resumed after aria2 restart from {have/1e9:.3f} GB gid={gid}", flush=True)
+            continue
+        except (urllib.error.URLError, ConnectionError, OSError):
+            # aria2 daemon down (restarting) or busy: wait up to 5 minutes for it. On exFAT a
+            # new big file is zero-filled up to each connection's offset (no sparse files) and
+            # aria2 stops answering meanwhile, so a growing partial file counts as alive.
+            grown = os.path.getsize(partial) if os.path.exists(partial) else 0
+            if grown > seen:
+                seen, down_since = grown, None
+            down_since = down_since or time.time()
+            if time.time() - down_since > 300:
+                print("aria2 daemon unreachable for 5 minutes")
+                return 1
+            time.sleep(5)
+            continue
+        if s["status"] == "complete":
+            nxt = s.get("followedBy") or []
+            rpc("aria2.removeDownloadResult", gid)
+            if nxt:
+                # The URL answered with a metalink/torrent (download.kiwix.org's load balancer
+                # does). aria2 fetched that small file and started the real download as a
+                # follow-up; keep waiting on that one.
+                gid = nxt[0]
+                print(f"  following mirror download gid={gid}", flush=True)
+                continue
+            break
+        if s["status"] in ("error", "removed"):
+            msg = s.get("errorMessage") or ""
+            print("aria2 error:", msg)
+            rpc("aria2.removeDownloadResult", gid)
+            if "control file" in msg and os.path.exists(partial) and \
+                    not os.path.exists(partial + ".aria2"):
+                # aria2 died before saving its progress file: the partial file's pieces are
+                # unknown (4 connections write out of order), so it can't be trusted. Start over.
+                os.remove(partial)
+                gid = rpc("aria2.addUri", uris, OPTS(stage, name))
+                print(f"partial file had no progress record; restarted from 0 gid={gid}", flush=True)
+                continue
+            why = guard(a.guard) if a.guard else None
+            if why:
+                print(f"PAUSE: {why}")
+                return PAUSE
+            if readds < 5 and os.path.exists(partial + ".aria2"):
+                # e.g. Hugging Face's signed CDN links expire after about an hour (403, then
+                # "No URI available"); a fresh request gets a new link and -c continues
+                readds += 1
+                time.sleep(30)
+                gid = rpc("aria2.addUri", uris, OPTS(stage, name))
+                print(f"re-added after error ({readds}/5) gid={gid}", flush=True)
+                continue
+            return 1
+        if time.time() - last > 60:
+            done, tot = int(s["completedLength"]), int(s["totalLength"]) or 1
+            print(f"  {done/1e9:.2f}/{tot/1e9:.2f} GB  {int(s['downloadSpeed'])/1e6:.1f} MB/s",
+                  flush=True)
+            last = time.time()
+        time.sleep(2)
+
+    if want:
+        got = sha256(partial)
+        if got != want:
+            print(f"CHECKSUM MISMATCH: expected {want}, got {got}; file discarded")
+            os.remove(partial)
+            return 1
+        print("sha256 OK")
+    else:
+        print("no checksum available; size only")
+    os.replace(partial, final)
+    print(f"done: {final}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

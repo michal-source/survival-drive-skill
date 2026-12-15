@@ -1,0 +1,106 @@
+{
+ "_doc": "Spec 7.1 core: lite with pictures + practical Q&A, energy, food, radio, tier 2 and medical models.",
+ "name": "core-1tb",
+ "includes": [
+  "lite"
+ ],
+ "exclude": [
+  "wikipedia_en_all_nopic",
+  "wikipedia_cs_all_nopic"
+ ],
+ "items": [
+  {
+   "id": "wikipedia_en_all_maxi"
+  },
+  {
+   "id": "wikipedia_cs_all_maxi"
+  },
+  {
+   "id": "diy.stackexchange.com_en_all"
+  },
+  {
+   "id": "electronics.stackexchange.com_en_all"
+  },
+  {
+   "id": "gardening.stackexchange.com_en_all"
+  },
+  {
+   "id": "cooking.stackexchange.com_en_all"
+  },
+  {
+   "id": "ham.stackexchange.com_en_all"
+  },
+  {
+   "id": "outdoors.stackexchange.com_en_all"
+  },
+  {
+   "id": "engineering.stackexchange.com_en_all"
+  },
+  {
+   "id": "biology.stackexchange.com_en_all"
+  },
+  {
+   "id": "medicalsciences.stackexchange.com_en_all"
+  },
+  {
+   "id": "sustainability.stackexchange.com_en_all"
+  },
+  {
+   "id": "lifehacks.stackexchange.com_en_all"
+  },
+  {
+   "id": "mechanics.stackexchange.com_en_all"
+  },
+  {
+   "id": "bicycles.stackexchange.com_en_all"
+  },
+  {
+   "id": "crafts.stackexchange.com_en_all"
+  },
+  {
+   "id": "dsp.stackexchange.com_en_all"
+  },
+  {
+   "id": "raspberrypi.stackexchange.com_en_all"
+  },
+  {
+   "id": "arduino.stackexchange.com_en_all"
+  },
+  {
+   "id": "woodworking.stackexchange.com_en_all"
+  },
+  {
+   "id": "homebrew.stackexchange.com_en_all"
+  },
+  {
+   "id": "gardenology_en_all"
+  },
+  {
+   "id": "canadian-prepper_en_preppingfood"
+  },
+  {
+   "id": "canadian-prepper_en_winterprepping"
+  },
+  {
+   "id": "energypedia_en_all_maxi"
+  },
+  {
+   "id": "solar.lowtechmagazine.com_mul_all"
+  },
+  {
+   "id": "openstreetmap-wiki_en_all_maxi"
+  },
+  {
+   "id": "qwen3.5-9b"
+  },
+  {
+   "id": "qwen3.5-9b-mmproj"
+  },
+  {
+   "id": "medgemma-4b"
+  },
+  {
+   "id": "medgemma-4b-mmproj"
+  }
+ ]
+}

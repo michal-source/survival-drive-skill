@@ -1,0 +1,23 @@
+# personal items: never commit these
+personal/
+own/
+local.conf
+*.local.*
+equipment/
+manuals/
+reports/
+# secrets and state
+rpc-secret
+*.env
+*.key
+*.pem
+# downloaded or built
+vendor/
+*.zim
+*.gguf
+*.img
+*.squashfs
+tests/m2/results-*.json
+*.log
+__pycache__/
+*.pyc

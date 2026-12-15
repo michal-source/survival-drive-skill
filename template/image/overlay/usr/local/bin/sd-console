@@ -1,0 +1,67 @@
+#!/bin/bash
+# Survival Drive console mode: keyboard-only menu (no mouse, no graphics needed).
+# Started on tty1 by sd-kiosk in text mode, when graphics fail, or after the browser is closed.
+export SD_SESSION=1 LANG=${LANG:-cs_CZ.UTF-8} DIALOGRC=/usr/local/share/sd/dialogrc
+APP=http://127.0.0.1:8080; DATA=/mnt/SURVIVAL_DATA
+BT="SURVIVAL DRIVE · offline knihovna · tísňová linka 112 · Alt+Shift = CZ/US klávesnice"
+status() {
+  local m; m=$(cat /run/user/*/survival-drive/model.txt /tmp/survival-drive/model.txt 2>/dev/null | head -1)
+  if curl -sf -m 2 -o /dev/null $APP/api/status; then echo "Knihovna běží / library is up.  ${m:-}"
+  elif mountpoint -q $DATA; then echo "Knihovna startuje… / library is starting…"
+  else echo "Datový disk SURVIVAL nenalezen / data partition SURVIVAL not found"; fi
+}
+pause() { read -rsn1 -p "$(printf '\n[ libovolná klávesa / any key ]')"; }
+rescue() {
+  while :; do
+    c=$(dialog --backtitle "$BT" --title " Záchranné nástroje / Rescue tools " --ok-label "Vybrat / Select" --cancel-label "Zpět / Back" --menu \
+      "Pozor: tyto nástroje mohou měnit disky. / Careful: these tools can change disks." 18 74 9 \
+      1 "Přehled disků / list disks (lsblk)" \
+      2 "Zdraví disků / disk health (SMART)" \
+      3 "TestDisk – ztracené oddíly / lost partitions" \
+      4 "PhotoRec – smazané soubory / deleted files" \
+      5 "GNU ddrescue – nápověda / help (copy a failing disk)" \
+      6 "Heslo Windows / Windows password (chntpw) – nápověda / help" \
+      7 "Test paměti / RAM test (memtester, 512 MB, ~5 min)" \
+      8 "Příkazový řádek (root) / root shell" 3>&1 1>&2 2>&3) || return
+    clear; case $c in
+      1) lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS,MODEL | less -S;;
+      2) for d in $(lsblk -dno NAME -e7,11); do echo "== /dev/$d"; sudo smartctl -H -A /dev/$d | sed -n '4,40p'; done | less -S;;
+      3) sudo testdisk;;
+      4) sudo photorec;;
+      5) man ddrescue 2>/dev/null || ddrescue --help | less;;
+      6) { echo "chntpw: reset a local Windows password (Windows partition must be shut down cleanly)."
+           echo "  1. sudo mount /dev/sdXn /mnt   (the Windows partition, see 'list disks')"
+           echo "  2. cd /mnt/Windows/System32/config && sudo chntpw -i SAM"
+           echo "  3. choose the user, '1 - Clear (blank) user password', then save (y)."; } | less;;
+      7) sudo memtester 512M 1; pause;;
+      8) echo "exit = zpět / back"; sudo -i;;
+    esac
+  done
+}
+while :; do
+  c=$(dialog --backtitle "$BT" --title " Survival Drive " --no-cancel --ok-label "Vybrat / Select" --menu "$(status)\n\nŠipky + Enter. / Arrows + Enter." 22 74 12 \
+    1 "Zeptat se knihovníka / Ask the librarian" \
+    2 "Knihovna / Library (Wikipedie, medicína, voda, …)" \
+    3 "Nouzové karty / Emergency quick cards" \
+    4 "Soubory a manuály / Files and manuals (Midnight Commander)" \
+    5 "Wi-Fi a síť / network" \
+    6 "Záchranné nástroje / Rescue tools ›" \
+    7 "Grafický prohlížeč / Graphical browser" \
+    8 "Grafická plocha / Desktop" \
+    9 "Příkazový řádek / Shell" \
+    R "Restartovat / Restart" \
+    V "Vypnout / Power off" 3>&1 1>&2 2>&3)
+  clear; case $c in
+    1) sd-ask;;
+    2) sd-lynx $APP/books;;
+    3) sd-lynx $APP/cards/;;
+    4) mc "$DATA/manuals" "$DATA";;
+    5) nmtui;;
+    6) rescue;;
+    7) sd-graphics browser || pause;;
+    8) sd-graphics desktop || pause;;
+    9) echo "exit = zpět do menu / back to the menu"; bash;;
+    R) dialog --yesno "Restartovat? / Restart?" 6 40 && systemctl reboot;;
+    V) dialog --yesno "Vypnout počítač? / Power off?" 6 40 && systemctl poweroff;;
+  esac
+done

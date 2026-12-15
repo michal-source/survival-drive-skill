@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""sd — Survival Drive job queue for the build machine.
+
+Jobs are JSON files in ~/.local/state/survival-drive/queue/. The worker (a systemd
+user service, `sd-worker.service`) runs them one at a time, in order. A job that was
+"running" when the machine rebooted is started again, so every job must be resumable
+(downloads use aria2 -c, builds work in staging and rename at the end).
+
+Usage:
+  sd add [--lane cpu] <name> -- <command ...>   queue a job (lane main: downloads; cpu: index builds)
+  sd status [--json]               what's done, running, queued, failed
+  sd log <id> [-n LINES]           tail a job's log
+  sd retry <id>                    re-queue a failed/paused job now
+                                   (paused jobs also retry on their own every 2 min)
+  sd cancel <id>                   mark a queued job cancelled
+  sd worker [--lane cpu]           run one lane's queue (sd-worker / sd-worker-cpu services)
+"""
+import json, os, sys, time, signal, subprocess, fcntl, datetime, shutil
+
+STATE = os.path.expanduser("~/.local/state/survival-drive")
+QUEUE = os.path.join(STATE, "queue")
+LOGS = os.path.join(STATE, "log")
+STATUS = os.path.join(STATE, "status.json")
+LOCK = os.path.join(STATE, ".lock")
+for d in (QUEUE, LOGS):
+    os.makedirs(d, exist_ok=True)
+
+
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+class Locked:
+    def __enter__(self):
+        self.f = open(LOCK, "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+    def __exit__(self, *a):
+        fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()
+
+
+def jobs():
+    out = []
+    for n in sorted(os.listdir(QUEUE)):
+        if n.endswith(".json"):
+            with open(os.path.join(QUEUE, n)) as f:
+                out.append(json.load(f))
+    return out
+
+
+def save(job):
+    p = os.path.join(QUEUE, job["id"] + ".json")
+    tmp = p + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(job, f, indent=1)
+    os.replace(tmp, p)
+
+
+DRIVE = "/mnt/SURVIVAL_DATA"
+
+
+def drive_attached():
+    """True only if the real exFAT drive is mounted. /mnt/SURVIVAL_DATA is an autofs
+    automount point, so ismount() is always True and statvfs() on it fails (ENODEV)
+    when the drive is absent. Check /proc/mounts for a non-autofs entry instead."""
+    try:
+        with open("/proc/mounts") as f:
+            return any(l.split()[1] == DRIVE and l.split()[2] != "autofs" for l in f)
+    except OSError:
+        return False
+
+
+def disk_free():
+    out = {}
+    paths = [os.path.expanduser("~")] + ([DRIVE] if drive_attached() else [])
+    for p in paths:
+        try:
+            out[p] = round(shutil.disk_usage(p).free / 1e9, 1)
+        except OSError:
+            pass
+    return out
+
+
+def write_status():
+    js = jobs()
+    counts = {}
+    for j in js:
+        counts[j["state"]] = counts.get(j["state"], 0) + 1
+    st = {
+        "updated": now(),
+        "counts": counts,
+        "running": [j for j in js if j["state"] == "running"],
+        "failed": [j for j in js if j["state"] in ("failed", "paused")],
+        "queued": [j["id"] for j in js if j["state"] == "queued"],
+        "recent_done": [
+            {k: j.get(k) for k in ("id", "finished", "rc")}
+            for j in js if j["state"] == "done"][-10:],
+        "disk_free_gb": disk_free(),
+        "drive_attached": drive_attached(),
+    }
+    tmp = STATUS + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(st, f, indent=1)
+    os.replace(tmp, STATUS)
+
+
+def cmd_add(args):
+    lane = "main"
+    if args[:1] == ["--lane"]:
+        lane, args = args[1], args[2:]
+    if "--" not in args or args.index("--") != 1:
+        sys.exit("usage: sd add [--lane cpu] <name> -- <command ...>")
+    name, command = args[0], args[2:]
+    with Locked():
+        dup = [j for j in jobs() if j["name"] == name and j["state"] in ("queued", "running", "paused")]
+        if dup:
+            print(f"{dup[0]['id']} (already {dup[0]['state']})"); return
+        n = len(jobs()) + 1
+        jid = f"{n:04d}-{name}"
+        save({"id": jid, "name": name, "cmd": command, "state": "queued", "lane": lane,
+              "created": now(), "attempts": 0})
+        write_status()
+    print(jid)
+
+
+def cmd_status(args):
+    with Locked():
+        write_status()
+    if "--json" in args:
+        print(open(STATUS).read())
+        return
+    for j in jobs():
+        extra = ""
+        if j["state"] == "running":
+            extra = f"since {j.get('started')} (attempt {j.get('attempts')})"
+        elif j["state"] in ("done", "failed", "paused"):
+            extra = f"{j.get('finished')} rc={j.get('rc')} {j.get('reason', '')}"
+        print(f"{j['state']:9} {j.get('lane','main'):4} {j['id']:52} {extra}")
+
+
+def cmd_log(args):
+    jid = args[0]
+    n = int(args[args.index("-n") + 1]) if "-n" in args else 40
+    p = os.path.join(LOGS, jid + ".log")
+    lines = open(p, errors="replace").read().splitlines()
+    print("\n".join(lines[-n:]))
+
+
+def set_state(jid, state, **kw):
+    with Locked():
+        p = os.path.join(QUEUE, jid + ".json")
+        j = json.load(open(p))
+        j["state"] = state
+        j.update(kw)
+        save(j)
+        write_status()
+
+
+def cmd_retry(args):
+    set_state(args[0], "queued", reason="", paused_at=0)
+
+
+def cmd_cancel(args):
+    set_state(args[0], "cancelled", finished=now())
+
+
+# Exit code a job uses to say "paused, not failed" (e.g. drive missing, low space).
+# Paused jobs are tried again every PAUSE_RETRY_S; the job re-checks and pauses again
+# if the problem is still there, so a re-plugged drive or freed space resumes on its own.
+PAUSE_RC = 75
+PAUSE_RETRY_S = int(os.environ.get("SD_PAUSE_RETRY_S", "120"))
+
+
+def pause_reason(jid):
+    try:
+        lines = open(os.path.join(LOGS, jid + ".log"), errors="replace").read().splitlines()
+    except OSError:
+        return "paused"
+    for l in reversed(lines):
+        if l.startswith("PAUSE:"):
+            return l[6:].strip()
+    return "job asked to pause (see log)"
+
+stop = False
+def _term(*_):
+    global stop
+    stop = True
+
+
+def cmd_worker(args):
+    """One worker per lane: "main" (downloads, sd-worker.service) and "cpu" (index builds,
+    sd-worker-cpu.service), so a 3-day download queue doesn't block indexing."""
+    lane = args[args.index("--lane") + 1] if "--lane" in args else "main"
+    signal.signal(signal.SIGTERM, _term)
+    while not stop:
+        with Locked():
+            js = [j for j in jobs() if j.get("lane", "main") == lane]
+            # resume an interrupted job first (reboot / service restart), then the oldest queued
+            nxt = next((j for j in js if j["state"] == "running"), None) or \
+                  next((j for j in js if j["state"] == "queued"), None) or \
+                  next((j for j in js if j["state"] == "paused" and
+                        time.time() - j.get("paused_at", 0) > PAUSE_RETRY_S), None)
+            if nxt:
+                nxt["state"] = "running"
+                nxt["started"] = now()
+                nxt["attempts"] = nxt.get("attempts", 0) + 1
+                save(nxt)
+            write_status()
+        if not nxt:
+            time.sleep(15)
+            continue
+        log = open(os.path.join(LOGS, nxt["id"] + ".log"), "a")
+        log.write(f"\n=== {now()} attempt {nxt['attempts']}: {nxt['cmd']}\n")
+        log.flush()
+        p = subprocess.Popen(nxt["cmd"], stdout=log, stderr=subprocess.STDOUT,
+                             cwd=os.path.expanduser("~/survival-drive"),
+                             start_new_session=True)
+        while p.poll() is None:
+            if stop:
+                # leave the job marked "running" so it resumes after restart
+                os.killpg(p.pid, signal.SIGTERM)
+                try:
+                    p.wait(30)
+                except subprocess.TimeoutExpired:
+                    os.killpg(p.pid, signal.SIGKILL)
+                log.write(f"=== {now()} interrupted by service stop; will resume\n")
+                log.close()
+                return
+            time.sleep(2)
+        rc = p.returncode
+        log.write(f"=== {now()} exit {rc}\n")
+        if stop or rc in (-signal.SIGTERM, -signal.SIGKILL, -signal.SIGHUP, -signal.SIGINT):
+            # Killed from outside (shutdown, OOM, service stop): not the job's fault.
+            # Put it back so it resumes; give up after 5 interruptions.
+            log.write(f"=== {now()} interrupted (signal); will resume\n")
+            log.close()
+            n = nxt.get("interrupts", 0) + 1
+            if n >= 5:
+                set_state(nxt["id"], "failed", rc=rc, finished=now(), interrupts=n,
+                          reason="interrupted 5 times")
+            else:
+                set_state(nxt["id"], "queued", interrupts=n, reason="interrupted, resuming")
+            if stop:
+                return
+            continue
+        log.close()
+        if rc == 0:
+            set_state(nxt["id"], "done", rc=rc, finished=now())
+        elif rc == PAUSE_RC:
+            set_state(nxt["id"], "paused", rc=rc, finished=now(), paused_at=time.time(),
+                      reason=pause_reason(nxt["id"]))
+        else:
+            set_state(nxt["id"], "failed", rc=rc, finished=now(),
+                      reason="see log")
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    c, args = sys.argv[1], sys.argv[2:]
+    {"add": cmd_add, "status": cmd_status, "log": cmd_log, "retry": cmd_retry,
+     "cancel": cmd_cancel, "worker": cmd_worker}.get(c, lambda a: sys.exit(__doc__))(args)
+
+
+if __name__ == "__main__":
+    main()

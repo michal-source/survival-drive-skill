@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""sd-update — content pipeline for the survival drive (called by tools/update.sh).
+
+  update.sh [--data DIR] init --label NAME [--reserve-gb N]   mark a mounted drive
+  update.sh [--data DIR] --plan PROFILE        sizes; downloads nothing
+  update.sh [--data DIR] --fill PROFILE        queue the initial download (runs unattended)
+  update.sh [--data DIR] --check               report new versions; downloads nothing
+  update.sh [--data DIR] --approve IDS|all     queue approved updates (download, verify, swap)
+  update.sh [--data DIR] --status              what's installed
+
+Internal (run by the job worker):
+  sd-update --data DIR install ID --version V --url U --sha256 HEX --size N [--min-age D]
+  sd-update --data DIR rebuild-library
+
+DIR defaults to DATA_DIR from config/sd.conf, overridden by ~/.config/survival-drive/local.conf.
+Nothing on the drive changes except through `install`, which downloads into staging/,
+verifies sha256, renames into place, rewrites library.xml + manifest.json, then removes
+the replaced version.
+"""
+import argparse, datetime, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sdlib import (MARKER, PAUSE, REPO, STATE, FileLock, conf, guard, marker,  # noqa: E402
+                   mount_of, now, write_json)
+
+KIWIX_CAT = "https://library.kiwix.org/catalog/v2/entries"
+KIWIX_DL = "https://download.kiwix.org"
+PENDING = os.path.join(STATE, "pending-updates.json")
+REPORT = os.path.join(STATE, "update-report.md")
+KIWIX_MANAGE = os.path.join(REPO, "vendor", "kiwix", "kiwix-manage")
+SD = os.path.join(REPO, "bin", "sd")
+UA = {"User-Agent": "survival-drive/1 (offline library builder)"}
+
+
+# ---------- catalogue / profiles ----------
+
+def items():
+    with open(os.path.join(REPO, "config", "items.json")) as f:
+        return {i["id"]: i for i in json.load(f)["items"]}
+
+
+def profile(name, seen=None):
+    """Profile entries (dicts with id + overrides), includes resolved, later wins."""
+    seen = seen or set()
+    if name in seen:
+        return {}
+    seen.add(name)
+    with open(os.path.join(REPO, "config", "profiles", name + ".json")) as f:
+        p = json.load(f)
+    out = {}
+    for inc in p.get("includes", []):
+        out.update(profile(inc, seen))
+    for x in p.get("exclude", []):        # e.g. core drops the no-picture Wikipedia of lite
+        out.pop(x, None)
+    for e in p["items"]:
+        out[e["id"]] = e
+    return out
+
+
+# ---------- source resolution ----------
+
+def http(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+        return r.read()
+
+
+def head_size(url):
+    req = urllib.request.Request(url, method="HEAD", headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return int(r.headers.get("Content-Length") or 0)
+
+
+def kiwix_latest(book, flavour=""):
+    """Latest version of a Kiwix book: dict(version, url, sha256_url, size, file)."""
+    q = urllib.parse.urlencode({"name": book, "count": "-1"})
+    root = ET.fromstring(http(f"{KIWIX_CAT}?{q}"))
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    best = None
+    for e in root.findall("a:entry", ns):
+        if (e.findtext("a:flavour", "", ns) or "") != flavour:
+            continue
+        for l in e.findall("a:link", ns):
+            if l.get("type") == "application/x-zim":
+                href = l.get("href")
+                path = urllib.parse.urlparse(href).path.removesuffix(".meta4")
+                fn = path.rsplit("/", 1)[-1]
+                m = re.search(r"_(\d{4}-\d{2})\.zim$", fn)
+                cand = {"version": m.group(1) if m else e.findtext("a:updated", "", ns)[:7],
+                        "url": KIWIX_DL + path, "sha256_url": KIWIX_DL + path + ".sha256",
+                        "size": int(l.get("length") or 0), "file": fn}
+                if not best or cand["version"] > best["version"]:
+                    best = cand
+    if not best:
+        raise RuntimeError(f"Kiwix catalogue has no book {book!r} flavour {flavour!r}")
+    return best
+
+
+def kiwix_version(latest, book, flavour, version):
+    """A specific (older) version, same folder on download.kiwix.org."""
+    base = latest["url"].rsplit("/", 1)[0]
+    fn = f"{book}{'_' + flavour if flavour else ''}_{version}.zim"
+    url = f"{base}/{fn}"
+    return {"version": version, "url": url, "sha256_url": url + ".sha256",
+            "size": head_size(url), "file": fn}
+
+
+def resolve(item, version=None):
+    src = item["source"]
+    if "kiwix" in src:
+        latest = kiwix_latest(src["kiwix"], src.get("flavour", ""))
+        r = latest if not version or version == latest["version"] else \
+            kiwix_version(latest, src["kiwix"], src.get("flavour", ""), version)
+        r["sha256"] = http(r["sha256_url"]).decode().split()[0]
+        return r
+    if "url" in src:
+        return {"version": src["version"], "url": src["url"], "sha256": src["sha256"],
+                "size": src.get("size") or head_size(src["url"]),
+                "file": src.get("file") or src["url"].rsplit("/", 1)[-1]}
+    raise RuntimeError(f"{item['id']}: unknown source {src}")
+
+
+# ---------- drive state ----------
+
+def manifest_path(data):
+    return os.path.join(data, "manifest.json")
+
+
+def load_manifest(data):
+    try:
+        with open(manifest_path(data)) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"format": 1, "items": {}}
+
+
+def subdir(item):
+    return {"zim": "zim", "model": "models", "book": "books", "map": "maps/pmtiles",
+            "manual": "manuals"}.get(item["kind"], "other")
+
+
+def rebuild_library(data, man):
+    """zim/library.xml from the manifest, built aside and renamed over (kiwix-serve
+    --monitorLibrary picks up the change). Paths stay relative so any mount point works."""
+    zdir = os.path.join(data, "zim")
+    os.makedirs(zdir, exist_ok=True)
+    tmp = os.path.join(zdir, "library.xml.tmp")
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    zims = sorted(os.path.basename(v["file"]) for v in man["items"].values()
+                  if v["file"].startswith("zim/"))
+    if zims:
+        subprocess.run([KIWIX_MANAGE, "library.xml.tmp", "add", *zims], cwd=zdir, check=True,
+                       stdout=subprocess.DEVNULL)
+    else:
+        open(tmp, "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<library version="20110515"/>\n')
+    os.replace(tmp, os.path.join(zdir, "library.xml"))
+
+
+def need_drive(data):
+    """Drive must be mounted and marked. Low space is not an error here: queued jobs
+    pause with the reason and resume when space is freed."""
+    why = guard(data)
+    if why and "free space" not in why:
+        sys.exit(f"Drive not ready: {why}")
+
+
+# ---------- commands ----------
+
+def cmd_init(a):
+    if not mount_of(a.data):
+        sys.exit(f"{a.data} is not a mounted filesystem")
+    if marker(a.data):
+        sys.exit(f"{a.data} is already marked: {marker(a.data)}")
+    for d in ("zim", "staging", "models", "books", "maps/pmtiles", "manuals", "index"):
+        os.makedirs(os.path.join(a.data, d), exist_ok=True)
+    write_json(os.path.join(a.data, MARKER),
+               {"label": a.label, "reserve_gb": a.reserve_gb, "created": now()})
+    man = load_manifest(a.data)
+    write_json(manifest_path(a.data), man)
+    rebuild_library(a.data, man)
+    print(f"marked {a.data} as {a.label}, reserve {a.reserve_gb} GB")
+
+
+def plan_rows(pname):
+    cat, rows = items(), []
+    for iid, e in profile(pname).items():
+        it = cat[iid]
+        r = resolve(it, e.get("fill_version"))
+        rows.append((iid, it, e, r))
+    return rows
+
+
+def cmd_plan(a):
+    rows = plan_rows(a.plan)
+    tot = 0
+    print(f"{'item':45} {'category':12} {'version':10} {'GB':>8}")
+    for iid, it, e, r in sorted(rows, key=lambda x: -x[3]["size"]):
+        tot += r["size"]
+        print(f"{iid:45} {it.get('category',''):12} {r['version']:10} {r['size']/1e9:8.2f}")
+    m = marker(a.data) or {}
+    res = float(m.get("reserve_gb", conf().get("RESERVE_GB", 150)))
+    print(f"{'total (' + str(len(rows)) + ' items)':45} {'':12} {'':10} {tot/1e9:8.2f}  (+ {res:.0f} GB reserve = {tot/1e9 + res:.1f} GB)")
+    print(f"download time at 20 Mbit/s: {tot/2.5e6/3600:.1f} h ({tot/2.5e6/86400:.1f} days)")
+    if mount_of(a.data):
+        import shutil
+        free = shutil.disk_usage(a.data).free
+        print(f"free on {a.data}: {free/1e9:.1f} GB -> {'fits' if free >= tot + res*1e9 else 'DOES NOT FIT'}")
+
+
+def queue_install(a, iid, r, min_age, why):
+    cmd = [os.path.join(REPO, "bin", "sd-update"), "--data", a.data, "install", iid,
+           "--version", r["version"], "--url", r["url"], "--sha256", r["sha256"],
+           "--size", str(r["size"]), "--file", r["file"], "--min-age", str(min_age)]
+    out = subprocess.run([SD, "add", f"install-{iid}-{r['version']}", "--", *cmd],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    print(f"queued {out}  ({why})")
+
+
+def cmd_fill(a):
+    need_drive(a.data)
+    man = load_manifest(a.data)
+    for iid, it, e, r in plan_rows(a.fill):
+        have = man["items"].get(iid)
+        if have and have["version"] >= r["version"]:
+            print(f"ok      {iid} {have['version']} already installed")
+            continue
+        queue_install(a, iid, r, e.get("min_age_days", it["update"]["min_age_days"]),
+                      f"fill {a.fill}")
+    m = marker(a.data)
+    m["profile"] = a.fill
+    write_json(os.path.join(a.data, MARKER), m)
+
+
+def cmd_check(a):
+    """Compare installed versions with the sources. Writes the report; changes nothing."""
+    need_drive(a.data)
+    man, cat = load_manifest(a.data), items()
+    pending, lines = {}, []
+    today = datetime.datetime.now().astimezone()
+    for iid, have in sorted(man["items"].items()):
+        it = cat.get(iid)
+        if not it:
+            lines.append(f"| {iid} | {have['version']} | ? | | no longer in items.json |")
+            continue
+        try:
+            r = resolve(it)
+        except Exception as e:
+            lines.append(f"| {iid} | {have['version']} | ? | | check failed: {e} |")
+            continue
+        if r["version"] <= have["version"]:
+            continue
+        inst = datetime.datetime.fromisoformat(have["installed"])
+        held = inst + datetime.timedelta(days=have.get("min_age_days", 30))
+        note = "ready" if held <= today else f"held until {held.date()} (min age)"
+        delta = (r["size"] - have["size"]) / 1e9
+        pending[iid] = {**r, "from": have["version"], "held_until": held.isoformat(),
+                        "min_age_days": have.get("min_age_days", 30)}
+        lines.append(f"| {iid} | {have['version']} | {r['version']} | "
+                     f"{r['size']/1e9:.2f} GB ({delta:+.2f}) | {note} |")
+    write_json(PENDING, {"checked": now(), "data": a.data, "items": pending})
+    rep = [f"# Survival drive: update report ({now()})", "",
+           f"Drive: {a.data} ({(marker(a.data) or {}).get('label')}). "
+           f"Installed items: {len(man['items'])}. Updates found: {len(pending)}.", ""]
+    if lines:
+        rep += ["| Item | Installed | New | Size (change) | Status |", "|---|---|---|---|---|", *lines,
+                "", "Nothing has been downloaded. To apply: `update.sh --approve <ids|all>`."]
+    else:
+        rep += ["Everything is up to date."]
+    open(REPORT, "w").write("\n".join(rep) + "\n")
+    print("\n".join(rep))
+
+
+def cmd_approve(a):
+    need_drive(a.data)
+    try:
+        p = json.load(open(PENDING))
+    except FileNotFoundError:
+        sys.exit("no update report yet: run --check first")
+    want = list(p["items"]) if a.approve == ["all"] else a.approve
+    today = datetime.datetime.now().astimezone()
+    for iid in want:
+        r = p["items"].get(iid)
+        if not r:
+            print(f"skip    {iid}: not in the last update report")
+            continue
+        if datetime.datetime.fromisoformat(r["held_until"]) > today:
+            print(f"skip    {iid}: held until {r['held_until'][:10]} (min age)")
+            continue
+        queue_install(a, iid, r, r["min_age_days"], f"approved update {r['from']} -> {r['version']}")
+    with open(os.path.join(STATE, "approvals.log"), "a") as f:
+        f.write(f"{now()} approve {' '.join(want)}\n")
+
+
+def cmd_status(a):
+    man = load_manifest(a.data)
+    print(f"drive: {a.data}  mounted={bool(mount_of(a.data))}  marker={marker(a.data)}")
+    for iid, v in sorted(man["items"].items()):
+        print(f"  {iid:40} {v['version']:9} {v['size']/1e9:7.2f} GB  {v['file']}")
+
+
+def cmd_install(a):
+    """Job body: download -> verify -> rename into place -> library.xml + manifest -> remove old."""
+    it = items()[a.id]
+    why = guard(a.data, a.size)
+    if why:
+        print(f"PAUSE: {why}")
+        return PAUSE
+    man = load_manifest(a.data)
+    have = man["items"].get(a.id)
+    if have and have["version"] == a.version and os.path.exists(os.path.join(a.data, have["file"])):
+        print(f"{a.id} {a.version} already installed")
+        return 0
+    sub = subdir(it)
+    rc = subprocess.call([os.path.join(REPO, "bin", "sd-fetch"), a.url, os.path.join(a.data, sub),
+                          "--sha256", a.sha256, "--name", a.file,
+                          "--stage", os.path.join(a.data, "staging"), "--guard", a.data])
+    if rc:
+        return rc
+    # Catalogue sizes are approximate (Kiwix rounds them); record the real size of the
+    # verified file so verify.sh compares against the truth.
+    real_size = os.path.getsize(os.path.join(a.data, sub, a.file))
+    with FileLock(os.path.join(a.data, ".manifest.lock")):
+        man = load_manifest(a.data)
+        old = man["items"].get(a.id)
+        man["items"][a.id] = {
+            "name": it["name"], "kind": it["kind"], "version": a.version,
+            "file": f"{sub}/{a.file}", "size": real_size, "sha256": a.sha256, "source_url": a.url,
+            "licence": it.get("licence"), "shareable": it.get("shareable", False),
+            "category": it.get("category"), "index": it.get("index", "none"),
+            "min_age_days": a.min_age, "installed": now()}
+        man["updated"] = now()
+        if it["kind"] == "zim":
+            rebuild_library(a.data, man)
+        write_json(manifest_path(a.data), man)
+        if old and old["file"] != man["items"][a.id]["file"]:
+            p = os.path.join(a.data, old["file"])
+            if os.path.exists(p):
+                os.remove(p)
+                print(f"removed old version {old['version']}: {old['file']}")
+    print(f"installed {a.id} {a.version}")
+    if it["kind"] == "zim" and it.get("index") in ("light", "full"):
+        queue_index(a.id, f"{sub}/{a.file}", it["index"])
+    return 0
+
+
+def queue_index(iid, rel, mode):
+    """Index builds run on the cpu lane (sd-worker-cpu), next to the download queue."""
+    out = subprocess.run([SD, "add", "--lane", "cpu", f"index-{iid}-{mode}", "--",
+                          os.path.join(REPO, "bin", "build-index.py"), os.path.basename(rel), "--mode", mode],
+                         capture_output=True, text=True)
+    print(f"queued index build {out.stdout.strip() or out.stderr.strip()}")
+
+
+def cmd_index_missing(a):
+    """Queue index builds for installed content that has none yet (or only for an old version)."""
+    man = load_manifest(a.data)
+    for iid, v in sorted(man["items"].items()):
+        mode = items().get(iid, {}).get("index", v.get("index"))
+        if v["kind"] != "zim" or mode not in ("light", "full"):
+            continue
+        stem = os.path.basename(v["file"])[:-4]
+        if not os.path.exists(os.path.join(a.data, "index", f"{stem}.{mode}", "meta.json")):
+            queue_index(iid, v["file"], mode)
+
+
+def main():
+    ap = argparse.ArgumentParser(usage=__doc__)
+    ap.add_argument("--data", default=conf().get("DATA_DIR", "/mnt/SURVIVAL_DATA"))
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--plan"); g.add_argument("--fill"); g.add_argument("--check", action="store_true")
+    g.add_argument("--approve", nargs="+"); g.add_argument("--status", action="store_true")
+    sub = ap.add_subparsers(dest="cmd")
+    s = sub.add_parser("init"); s.add_argument("--label", required=True)
+    s.add_argument("--reserve-gb", type=float, default=150)
+    s = sub.add_parser("install"); s.add_argument("id")
+    for k in ("--version", "--url", "--sha256", "--file"):
+        s.add_argument(k, required=True)
+    s.add_argument("--size", type=int, required=True); s.add_argument("--min-age", type=int, default=30)
+    sub.add_parser("rebuild-library"); sub.add_parser("index-missing")
+    a = ap.parse_args()
+    a.data = os.path.realpath(a.data)
+    if a.cmd == "init":
+        return cmd_init(a)
+    if a.cmd == "install":
+        return cmd_install(a)
+    if a.cmd == "index-missing":
+        return cmd_index_missing(a)
+    if a.cmd == "rebuild-library":
+        return rebuild_library(a.data, load_manifest(a.data))
+    if a.plan:
+        return cmd_plan(a)
+    if a.fill:
+        return cmd_fill(a)
+    if a.check:
+        return cmd_check(a)
+    if a.approve:
+        return cmd_approve(a)
+    if a.status:
+        return cmd_status(a)
+    print(__doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

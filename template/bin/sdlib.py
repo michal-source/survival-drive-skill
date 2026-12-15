@@ -1,0 +1,121 @@
+"""Shared helpers for the survival-drive tools: config, drive guard, aria2 RPC, manifest."""
+import fcntl, hashlib, json, os, shutil, datetime, urllib.request
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATE = os.path.expanduser("~/.local/state/survival-drive")
+SECRET = os.path.join(STATE, "aria2", "rpc-secret")
+LOCAL_CONF = os.path.expanduser("~/.config/survival-drive/local.conf")
+MARKER = ".survival-drive.json"
+PAUSE = 75   # exit code: "paused, not failed" (drive missing, low space)
+
+
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def conf():
+    """config/sd.conf, then ~/.config/survival-drive/local.conf (machine-local overrides)."""
+    c = {}
+    for p in (os.path.join(REPO, "config", "sd.conf"), LOCAL_CONF):
+        if os.path.exists(p):
+            for line in open(p):
+                line = line.split("#", 1)[0].strip()
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    c[k.strip()] = v.strip().strip('"')
+    return c
+
+
+def mount_of(path):
+    """(fstype, source) of the real filesystem mounted exactly at path, or None.
+    autofs placeholders (fstab x-systemd.automount) don't count as a mounted drive."""
+    path = os.path.realpath(path)
+    hit = None
+    try:
+        with open("/proc/mounts") as f:
+            for l in f:
+                src, mnt, fs = l.split()[:3]
+                if mnt.replace("\\040", " ") == path and fs != "autofs":
+                    hit = (fs, src)   # last entry wins (stacked mounts)
+    except OSError:
+        return None
+    return hit
+
+
+def marker(data):
+    try:
+        with open(os.path.join(data, MARKER)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def guard(data, need_bytes=0):
+    """None if the drive is usable for writing need_bytes more, else a plain-language reason."""
+    if not mount_of(data):
+        return f"drive not mounted at {data}"
+    m = marker(data)
+    if not m:
+        return f"{data} is mounted but has no {MARKER} (not a survival drive?)"
+    try:
+        free = shutil.disk_usage(data).free
+    except OSError as e:
+        return f"cannot read free space on {data}: {e}"
+    reserve = float(m.get("reserve_gb", 150)) * 1e9
+    if free < need_bytes + reserve:
+        return (f"not enough free space on {m.get('label', data)}: need "
+                f"{need_bytes/1e9:.2f} GB + {reserve/1e9:.0f} GB reserve, have {free/1e9:.2f} GB")
+    return None
+
+
+def rpc(method, *params, wait=300):
+    """aria2 JSON-RPC call. If the daemon is down (restarting, still starting after boot),
+    keep trying for up to `wait` seconds. aria2's own errors (HTTP 400, e.g. unknown gid)
+    are raised at once."""
+    import time, urllib.error
+    token = "token:" + open(SECRET).read().strip()
+    body = json.dumps({"jsonrpc": "2.0", "id": "sd", "method": method,
+                       "params": [token, *params]}).encode()
+    t0 = time.time()
+    while True:
+        req = urllib.request.Request("http://127.0.0.1:6800/jsonrpc", body,
+                                     {"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)["result"]
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, ConnectionError):
+            if time.time() - t0 > wait:
+                raise
+            time.sleep(3)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def write_json(path, obj):
+    """Atomic write: temp file in the same folder, fsync, rename over."""
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+class FileLock:
+    def __init__(self, path):
+        self.path = path
+    def __enter__(self):
+        self.f = open(self.path, "a")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+    def __exit__(self, *a):
+        fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()

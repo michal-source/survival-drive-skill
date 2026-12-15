@@ -1,0 +1,59 @@
+{
+ "_doc": "Spec 7.1 lite: offline basics on any drive >= 256 GB. Kiwix + models; maps, manuals, PDFs and tools are added as their pipelines land (M2-M8).",
+ "name": "lite",
+ "includes": [],
+ "exclude": [],
+ "items": [
+  {
+   "id": "wikipedia_en_all_nopic"
+  },
+  {
+   "id": "wikipedia_cs_all_nopic"
+  },
+  {
+   "id": "mdwiki_en_all_maxi"
+  },
+  {
+   "id": "wikipedia_en_medicine_maxi"
+  },
+  {
+   "id": "wikiskripta_cs_all_maxi"
+  },
+  {
+   "id": "armypubs_en_all"
+  },
+  {
+   "id": "ifixit_en_all"
+  },
+  {
+   "id": "appropedia_en_all_maxi"
+  },
+  {
+   "id": "zimgit-post-disaster_en"
+  },
+  {
+   "id": "zimgit-water_en"
+  },
+  {
+   "id": "zimgit-food-preparation_en"
+  },
+  {
+   "id": "zimgit-medicine_en"
+  },
+  {
+   "id": "zimgit-knots_en"
+  },
+  {
+   "id": "publicdomainrecipes.com_en_all"
+  },
+  {
+   "id": "qwen3.5-0.8b"
+  },
+  {
+   "id": "qwen3.5-2b"
+  },
+  {
+   "id": "qwen3.5-4b"
+  }
+ ]
+}

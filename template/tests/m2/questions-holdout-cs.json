@@ -1,0 +1,15 @@
+{"_doc": "Czech hold-out questions, written 2026-12-15 BEFORE the Czech search fix. Never tune search on these; only measure.",
+ "questions": [
+ {"id":"h01","lang":"cs","q":"Jak se pozná infarkt?","expect":["Infarkt myokardu","Akutní infarkt myokardu","Infarkt"]},
+ {"id":"h02","lang":"cs","q":"Co dělat při krvácení z nosu?","expect":["Epistaxe","Krvácení z nosu"]},
+ {"id":"h03","lang":"cs","q":"Jak se léčí cukrovka?","expect":["Diabetes mellitus","Diabetes mellitus 2. typu","Diabetes mellitus 1. typu","Cukrovka","Léčba diabetu"]},
+ {"id":"h04","lang":"cs","q":"Jaké jsou příznaky zánětu slepého střeva?","expect":["Apendicitida","Akutní apendicitida","Appendicitis acuta"]},
+ {"id":"h05","lang":"cs","q":"Co dělat při otravě oxidem uhelnatým?","expect":["Otrava oxidem uhelnatým","Intoxikace oxidem uhelnatým","Oxid uhelnatý","Otrava CO"]},
+ {"id":"h06","lang":"cs","q":"Jak se projevuje otřes mozku?","expect":["Komoce mozku","Otřes mozku","Komoce mozková","Mozková komoce"]},
+ {"id":"h07","lang":"cs","q":"Jak ošetřit omrzliny?","expect":["Omrzliny","Omrzlina","Poranění chladem","Poranění nízkou teplotou"]},
+ {"id":"h08","lang":"cs","q":"Jak se léčí zápal plic?","expect":["Pneumonie","Zápal plic","Záněty plic"]},
+ {"id":"h09","lang":"cs","q":"Co dělat při epileptickém záchvatu?","expect":["Epilepsie","Epileptický záchvat","Epileptické záchvaty","Status epilepticus"]},
+ {"id":"h10","lang":"cs","q":"Jaké jsou příznaky boreliózy?","expect":["Lymeská borelióza","Borelióza","Lymská borelióza"]},
+ {"id":"h11","lang":"cs","q":"Jak zastavit krvácení z tepny?","expect":["Zástava krvácení","Tepenné krvácení","Krvácení","Stavění krvácení"]},
+ {"id":"h12","lang":"cs","q":"Jak poznat mrtvici?","expect":["Cévní mozková příhoda","Cévní mozkové příhody","Iktus","Ischemická cévní mozková příhoda"]}
+ ]}

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Mount SURVIVAL_DATA (exFAT) and start the library services from the drive itself,
+# so content and app updates never need a new OS image. Everything binds to 127.0.0.1.
+set -u
+U=survivor; DATA=/mnt/SURVIVAL_DATA
+for i in $(seq 30); do id $U >/dev/null 2>&1 && break; sleep 1; done
+DEV=$(blkid -t PARTLABEL=SURVIVAL_DATA -o device | head -1); [ -n "$DEV" ] || DEV=$(blkid -L SURVIVAL)
+[ -n "$DEV" ] || { echo "data partition not found"; sleep 30; exit 1; }
+mkdir -p $DATA
+mountpoint -q $DATA || mount -t exfat -o "uid=$(id -u $U),gid=$(id -g $U),fmask=0022,dmask=0022,noatime" "$DEV" $DATA || exit 1
+# per-user settings bind (bookmarks/profile) once the user's home exists
+[ -d /var/lib/sd-settings/mozilla ] && [ -d /home/$U ] && ! mountpoint -q /home/$U/.mozilla && {
+  chown -R $U: /var/lib/sd-settings/mozilla /var/lib/sd-settings/app; mkdir -p /home/$U/.mozilla
+  chown $U: /home/$U/.mozilla; mount --bind /var/lib/sd-settings/mozilla /home/$U/.mozilla; }
+if [ -x $DATA/start.sh ] || [ -f $DATA/start.sh ]; then
+  exec runuser -u $U -- env SD_LIVE=1 SD_DATA=$DATA bash $DATA/start.sh --live
+fi
+echo "no start.sh on the data partition: library services not started"; exec sleep infinity
