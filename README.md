@@ -23,3 +23,7 @@ You need an Ubuntu 26.04 computer that can run for days, and a USB disk of 256 G
 - `template/`: the tools (download queue, index builder, librarian, live system builder)
 
 The repo contains no library content, only the addresses of the original sources.
+
+## Licence
+[MIT](LICENSE) for the files in this repo. The content, AI models and programs it downloads have their own licences:
+see `licence` for each item in `template/config/items.json`.
