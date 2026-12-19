@@ -8,7 +8,7 @@ ones keep their meaning.
 """
 import datetime, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sdlib import STATE, conf, marker, mount_of, now, rpc, write_json  # noqa: E402
+from sdlib import REPO, STATE, conf, marker, mount_of, now, rpc, write_json  # noqa: E402
 
 OUT = os.path.join(STATE, "summary.json")
 DATE = re.compile(r"\d{4}-\d{2}$")
@@ -39,6 +39,79 @@ def jobs():
             except ValueError:
                 pass
     return out
+
+
+def job_opt(j, name, default=None):
+    c = j["cmd"]
+    return c[c.index(name) + 1] if name in c else default
+
+
+def load_json(p):
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def library(data, js, speed, limit):
+    """The whole library: what is here (installed or downloaded), what is still to come, and when.
+    content_gb in "drive" counts installed items only; files waiting for their check are here too."""
+    man = json.load(open(os.path.join(data, "manifest.json")))["items"]
+    items = {i["id"]: i for i in json.load(open(os.path.join(REPO, "config", "items.json")))["items"]}
+    stage = os.path.join(data, "staging")
+    got = {}                                     # file -> bytes really downloaded
+    for d in (rpc("aria2.tellActive", ["completedLength", "files"], wait=0)
+              + rpc("aria2.tellWaiting", 0, 100, ["completedLength", "files"], wait=0)):
+        if d.get("files"):
+            got[os.path.basename(d["files"][0]["path"])] = int(d["completedLength"])
+    todo, partial, total, allocated = [], 0, 0, 0
+    order = [j for j in js if j["state"] == "running"] + sorted(
+        (j for j in js if j["state"] in ("queued", "paused")), key=lambda j: -j.get("prio", 0))
+    for j in order:
+        size, f = int(job_opt(j, "--size", 0)), job_opt(j, "--file")
+        if not size or "install" not in j["cmd"]:
+            continue
+        iid = j["cmd"][j["cmd"].index("install") + 1]
+        path = os.path.join(stage, f)
+        disk = os.path.getsize(path) if os.path.exists(path) else 0
+        have = got.get(f, 0)
+        if disk and f not in got and not os.path.exists(path + ".aria2"):
+            have = disk                          # complete, waiting for its check
+        total += size; partial += min(have, size); allocated += min(disk, size)
+        todo.append({"name": items.get(iid, {}).get("name", iid), "gb": round(size / 1e9, 1),
+                     "state": "running" if j["state"] == "running" else
+                              "downloaded" if have >= size * 0.999 else "waiting"})
+    inst = sum(v["size"] for v in man.values())
+    left = total - partial
+    rate = limit or speed
+    # search indexes: articles ("light"/"full") and PDFs ("pdf") count separately; an empty one isn't ready
+    idx = [(v, m) for k, v in man.items() if v["kind"] == "zim" for m in
+           ([items.get(k, v).get("index", "none")] + (["pdf"] if items.get(k, {}).get("pdf") else []))
+           if m in ("light", "full", "pdf")]
+    ready = [1 for v, m in idx if (load_json(os.path.join(
+        data, "index", f"{os.path.basename(v['file'])[:-4]}.{m}", "meta.json")) or {}).get("count")]
+    run = next((j["name"] for j in js if j["state"] == "running" and j["name"].startswith("index-")), None)
+    if run:
+        stem = re.sub(r"^index-|-(light|full|pdf)$", "", run)
+        run = next((v["name"] for v in man.values() if os.path.basename(v["file"])[:-4].startswith(stem)), stem)
+    end = datetime.datetime.now().astimezone() + datetime.timedelta(seconds=left / rate) if left and rate else None
+    return {"installed_items": len(man), "to_come_items": len(todo),
+            "have_gb": round((inst + partial) / 1e9, 1), "total_gb": round((inst + total) / 1e9, 1),
+            "left_gb": round(left / 1e9, 1),
+            "percent": round(100 * (inst + partial) / (inst + total), 1) if inst + total else None,
+            "finish_at": end.replace(minute=0, second=0, microsecond=0).isoformat() if end else None,
+            "free_after_gb": round((shutil.disk_usage(data).free - (total - allocated)) / 1e9),
+            "now": todo[0]["name"] if todo and todo[0]["state"] == "running" else None,
+            "next": [t for t in todo if t["state"] != "running"][:5],
+            "index_ready": len(ready), "index_total": len(idx), "index_now": run}
+
+
+def attention(js):
+    """Failed jobs that still matter: downloads and indexes with no later success under the same name."""
+    done = {j["name"] for j in js if j["state"] in ("done", "queued", "running", "paused")}
+    return [j for j in js if j["state"] == "failed" and re.match("install-|index-", j["name"])
+            and j["name"] not in done]
 
 
 def main():
@@ -91,6 +164,15 @@ def main():
         except (OSError, ValueError, KeyError):
             pass
 
+    lib = None
+    if m:
+        try:
+            lib = library(data, js, dl["speed_bps"], limit)
+        except Exception as e:      # aria2 busy or a half-written file: next minute works again
+            lib = (load("summary.json") or {}).get("library")
+            print(f"library numbers not refreshed: {type(e).__name__}: {e}", file=sys.stderr)
+    att = attention(js)
+
     pend = load("pending-updates.json") or {"items": {}}
     try:   # drop updates that have been installed since the last --check
         inst = json.load(open(os.path.join(data, "manifest.json")))["items"]
@@ -117,6 +199,8 @@ def main():
         "last_failed": ({k: failed[-1].get(k) for k in ("id", "reason", "finished")}
                         if failed else None),
         "drive": drive,
+        "library": lib,
+        "attention": {"count": len(att), "names": [j["name"] for j in att][:5]},
         "updates": {"checked": pend.get("checked"), "pending": len(pend["items"]),
                     "ready": len(ready),
                     "ready_gb": round(sum(pend["items"][k]["size"] for k in ready) / 1e9, 2)},

@@ -16,6 +16,13 @@ existing fields keep their meaning; a breaking change bumps `schema`.
 | `last_failed` | object/null | `{id, reason, finished}` of the newest failed job |
 | `drive.attached` | bool | survival drive mounted |
 | `drive.label`, `profile`, `items`, `content_gb`, `free_gb`, `reserve_gb` | | from the drive's marker and manifest |
+| `library.have_gb` / `total_gb` / `left_gb` / `percent` | float | whole library: here (installed, downloaded or partly downloaded) / when everything queued is done. `drive.content_gb` is smaller: installed items only |
+| `library.installed_items` / `to_come_items` | int | items installed / downloads still queued |
+| `library.finish_at` | ISO time/null | estimate at the speed limit, rounded to the hour |
+| `library.free_after_gb` | int | free space once everything queued is on the drive |
+| `library.now`, `library.next` | string/null, list | current download; next five as `{name, gb, state}` (`downloaded` = only needs its check) |
+| `library.index_ready` / `index_total` / `index_now` | | search indexes of installed items; the one being built |
+| `attention.count` / `names` | | failed jobs that still matter (no later success; tests not counted) |
 | `drive.newest_content` / `oldest_content` | `YYYY-MM` | content versions on the drive |
 | `updates.pending` | int | newer versions found by the last `--check` |
 | `updates.ready` / `ready_gb` | int / float | of those, past their minimum age: **waiting for the user's approval** |

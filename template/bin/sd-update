@@ -22,7 +22,7 @@ import argparse, datetime, json, os, re, subprocess, sys, urllib.parse, urllib.r
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sdlib import (MARKER, PAUSE, REPO, STATE, FileLock, conf, guard, marker,  # noqa: E402
-                   mount_of, now, write_json)
+                   mount_of, now, sha256, write_json)
 
 KIWIX_CAT = "https://library.kiwix.org/catalog/v2/entries"
 KIWIX_DL = "https://download.kiwix.org"
@@ -336,12 +336,14 @@ def cmd_install(a):
     # Catalogue sizes are approximate (Kiwix rounds them); record the real size of the
     # verified file so verify.sh compares against the truth.
     real_size = os.path.getsize(os.path.join(a.data, sub, a.file))
+    # a source that only publishes sha1 (Internet Archive): verified with that, stored as our own sha256
+    sha = sha256(os.path.join(a.data, sub, a.file)) if a.sha256.startswith("sha1:") else a.sha256
     with FileLock(os.path.join(a.data, ".manifest.lock")):
         man = load_manifest(a.data)
         old = man["items"].get(a.id)
         man["items"][a.id] = {
             "name": it["name"], "kind": it["kind"], "version": a.version,
-            "file": f"{sub}/{a.file}", "size": real_size, "sha256": a.sha256, "source_url": a.url,
+            "file": f"{sub}/{a.file}", "size": real_size, "sha256": sha, "source_url": a.url,
             "licence": it.get("licence"), "shareable": it.get("shareable", False),
             "category": it.get("category"), "index": it.get("index", "none"),
             "min_age_days": a.min_age, "installed": now()}
@@ -357,6 +359,8 @@ def cmd_install(a):
     print(f"installed {a.id} {a.version}")
     if it["kind"] == "zim" and it.get("index") in ("light", "full"):
         queue_index(a.id, f"{sub}/{a.file}", it["index"])
+    if it["kind"] == "zim" and it.get("pdf"):
+        queue_pdf_index(a.id, f"{sub}/{a.file}", it["pdf"])
     return 0
 
 
@@ -368,11 +372,22 @@ def queue_index(iid, rel, mode):
     print(f"queued index build {out.stdout.strip() or out.stderr.strip()}")
 
 
+def queue_pdf_index(iid, rel, how):
+    """PDFs inside the content file. how: "full" = meaning + word search, "words" = word search only (huge ones)."""
+    out = subprocess.run([SD, "add", "--lane", "cpu", f"index-{iid}-pdf", "--",
+                          os.path.join(REPO, "bin", "build-pdf-index.py"), os.path.basename(rel),
+                          *(["--no-vectors"] if how == "words" else [])], capture_output=True, text=True)
+    print(f"queued PDF index build {out.stdout.strip() or out.stderr.strip()}")
+
+
 def cmd_index_missing(a):
     """Queue index builds for installed content that has none yet (or only for an old version)."""
     man = load_manifest(a.data)
     for iid, v in sorted(man["items"].items()):
         mode = items().get(iid, {}).get("index", v.get("index"))
+        pdf = items().get(iid, {}).get("pdf")
+        if pdf and not os.path.exists(os.path.join(a.data, "index", os.path.basename(v["file"])[:-4] + ".pdf", "meta.json")):
+            queue_pdf_index(iid, v["file"], pdf)
         if v["kind"] != "zim" or mode not in ("light", "full"):
             continue
         stem = os.path.basename(v["file"])[:-4]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sd-fetch URL DEST_DIR [--sha256 HEX | --sha256-url URL] [--name FILE]
+"""sd-fetch URL DEST_DIR [--sha256 HEX|sha1:HEX | --sha256-url URL] [--name FILE]
                 [--stage DIR] [--guard DATA_DIR] [--reserve-gb N]
 
 Download one file through the aria2 daemon (resumable, speed-capped), wait for it,
@@ -14,9 +14,21 @@ Exit codes: 0 ok, 1 failed (bad checksum, aria2 error), 75 paused (drive missing
 no connection, aria2 busy): the queue tries again by itself.
 Safe to re-run after an interruption: aria2 continues the partial file.
 """
-import argparse, os, shutil, sys, time, urllib.error, urllib.request
+import argparse, hashlib, os, shutil, sys, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sdlib import PAUSE, guard, rpc, sha256  # noqa: E402
+from sdlib import PAUSE, guard, rpc  # noqa: E402
+from sdlib import sha256 as _sha256  # noqa: E402
+
+
+def digest(path, want):
+    """Checksum of path in the form of want: plain hex is sha256, "sha1:HEX" is sha1 (Internet Archive)."""
+    if not want.startswith("sha1:"):
+        return _sha256(path)
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return "sha1:" + h.hexdigest()
 
 
 def head_size(url):
@@ -105,7 +117,7 @@ def main():
             want = r.read().decode().split()[0]
 
     if os.path.exists(final):
-        if want and sha256(final) != want:
+        if want and digest(final, want) != want:
             print(f"{final} exists but checksum differs; re-downloading")
             os.remove(final)
         else:
@@ -117,8 +129,8 @@ def main():
             and not os.path.exists(partial + ".aria2"):
         # aria2 finished this file while its job wasn't running; just check it
         print(f"{name} is already downloaded, checking it", flush=True)
-        if sha256(partial) == want:
-            print("sha256 OK")
+        if digest(partial, want) == want:
+            print("checksum OK")
             os.replace(partial, final)
             print(f"done: {final}")
             return 0
@@ -222,12 +234,12 @@ def main():
         time.sleep(2)
 
     if want:
-        got = sha256(partial)
+        got = digest(partial, want)
         if got != want:
             print(f"CHECKSUM MISMATCH: expected {want}, got {got}; file discarded")
             os.remove(partial)
             return 1
-        print("sha256 OK")
+        print("checksum OK")
     else:
         print("no checksum available; size only")
     os.replace(partial, final)

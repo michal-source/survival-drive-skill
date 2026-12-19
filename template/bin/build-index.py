@@ -166,7 +166,7 @@ def main():
                     continue
                 n_seen += 1
                 for sec, txt in passages(e.title, parse(bytes(item.content)), a.mode):
-                    docs.append(f"{e.path}\t{e.title}\t{sec}".replace("\n", " "))
+                    docs.append("\t".join(x.replace("\t", " ") for x in (e.path, e.title, sec)).replace("\n", " "))
                     texts.append(txt)
             vecs = np.zeros((0, 384), dtype=np.float32)
             for b in range(0, len(texts), 64):

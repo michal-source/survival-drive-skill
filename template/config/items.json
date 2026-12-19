@@ -96,11 +96,12 @@
    "licence": "US government work, public release",
    "shareable": true,
    "category": "manuals",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "words"
   },
   {
    "id": "ifixit_en_all",
@@ -133,7 +134,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "zimgit-post-disaster_en",
@@ -145,11 +147,12 @@
    "licence": "various open (see ZIM)",
    "shareable": true,
    "category": "preparedness",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "zimgit-water_en",
@@ -161,11 +164,12 @@
    "licence": "various open (see ZIM)",
    "shareable": true,
    "category": "water",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "zimgit-food-preparation_en",
@@ -177,11 +181,12 @@
    "licence": "various open (see ZIM)",
    "shareable": true,
    "category": "food",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "zimgit-medicine_en",
@@ -193,11 +198,12 @@
    "licence": "various open (see ZIM)",
    "shareable": true,
    "category": "medicine",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "zimgit-knots_en",
@@ -209,11 +215,12 @@
    "licence": "various open (see ZIM)",
    "shareable": true,
    "category": "skills",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "publicdomainrecipes.com_en_all",
@@ -658,7 +665,7 @@
    "licence": "creator's YouTube videos, Kiwix-packaged",
    "shareable": false,
    "category": "food",
-   "index": "light",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
@@ -674,7 +681,7 @@
    "licence": "creator's YouTube videos, Kiwix-packaged",
    "shareable": false,
    "category": "preparedness",
-   "index": "light",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
@@ -695,7 +702,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "solar.lowtechmagazine.com_mul_all",
@@ -1255,7 +1263,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "words"
   },
   {
    "id": "milneopentextbooks.org_en_all",
@@ -1271,7 +1280,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "booksdash_en_all",
@@ -1367,7 +1377,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "irp.fas.org_en_military-medicine",
@@ -1379,11 +1390,12 @@
    "licence": "US government manuals, collected by FAS",
    "shareable": true,
    "category": "medicine",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "ready.gov_en_all",
@@ -1399,7 +1411,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "cd3wdproject.org_en_all",
@@ -1415,7 +1428,8 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "usda-2015_en",
@@ -1427,11 +1441,12 @@
    "licence": "US government work, public domain",
    "shareable": true,
    "category": "food",
-   "index": "full",
+   "index": "none",
    "update": {
     "check_days": 7,
     "min_age_days": 30
-   }
+   },
+   "pdf": "full"
   },
   {
    "id": "wikivet.net_en_all_maxi",
@@ -1447,6 +1462,27 @@
    "index": "light",
    "update": {
     "check_days": 7,
+    "min_age_days": 30
+   },
+   "pdf": "full"
+  },
+  {
+   "id": "map_austria-czech-slovakia",
+   "name": "Map of Czechia, Slovakia and Austria (with routes)",
+   "kind": "zim",
+   "source": {
+    "url": "https://archive.org/download/streetzim-austria-czech/osm-austria-czech-2026-10-26b.zim",
+    "version": "2026-10-26b",
+    "sha256": "sha1:7f536e39da92fef893cd5667d68d539a0bdbc852",
+    "size": 3391147027,
+    "file": "osm-austria-czech_2026-10-26b.zim"
+   },
+   "licence": "map data ODbL (OpenStreetMap); satellite pictures CC BY-NC-SA 4.0: not for sale",
+   "shareable": true,
+   "category": "maps",
+   "index": "none",
+   "update": {
+    "check_days": 30,
     "min_age_days": 30
    }
   }

@@ -132,14 +132,16 @@ So far this has been set up on one machine only. Details: [what works and what d
 
 Better to know these before you need the drive:
 
-- **PDF collections can be read but not searched.** That includes most US Army manuals, so "how do I start a fire without
-  matches" finds nothing today.
+- **Scanned PDFs can't be searched.** Text inside PDFs is searched and quoted with page numbers, but pages that are only
+  pictures (many flyers, some old manuals) are not read. The US Army manuals are searched by words only, without
+  meaning search, to keep memory low.
+- **Answers take about a minute** on a spinning USB disk with an ordinary laptop; an SSD is much faster.
 - **It rarely says "I don't know" on its own.** For a question the library can't answer, it may show loosely related articles.
 - **Czech questions often lead to English text**, because most first-aid articles are in English.
 - **Only five emergencies have a quick card.** For anything else, the article found may not be the best one.
   No medical professional has reviewed the cards. Learn first aid before you need it.
 - **Only tried on one machine.** Nobody has set it up from scratch on a second computer yet.
-- **No maps yet.** They're planned.
+- **One map only.** The catalogue has an offline street map of Czechia, Slovakia and Austria; other regions need adding.
 
 How it was tested, with all the weak results: [librarian.md](reference/librarian.md).
 

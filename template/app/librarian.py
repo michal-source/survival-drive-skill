@@ -4,12 +4,14 @@ Talks only to local services on 127.0.0.1: kiwix-serve (content + word search), 
 (tier 0 model) and a second llama-server in embedding mode (multilingual-e5-small).
 Needs numpy (vendored with portable Python on the drive).
 """
-import json, os, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import json, os, re, sqlite3, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
 import numpy as np
 from zimtext import sections_text
 
 K_RRF = 60
+SEARCH_THREADS = int(os.environ.get("SD_SEARCH_THREADS", "1"))
 POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 
 
@@ -103,6 +105,22 @@ def title_score(title, stems):
     return (hit_t / len(tw)) * (hit_q / len(stems)) ** 0.5
 
 
+# not "was", "man", "die": English words too
+GERMAN = set("der das und ist wie ich nicht mit für eine einen kann welche wann warum bei sich auf wird mein meine muss soll lange tun gegen hilft".split())
+
+
+# questions about a word itself: meaning, translation, spelling (folded, without accents)
+WORD_QUESTION = re.compile(r"\b(mean(s|ing)?|definition|define|translat\w*|synonym\w*|spell\w*|etymolog\w*|"
+                           r"how do you say|in (english|czech|german)|znamena|vyznam\w*|preklad\w*|preloz\w*|"
+                           r"synonym\w*|pravopis\w*|anglicky|cesky|nemecky|slovo|slova)\b")
+
+
+def is_german(q):
+    """German question: umlauts/ß or at least two common German words."""
+    w = set(re.findall(r"\w+", q.lower()))
+    return bool(re.search(r"[äöüß]", q.lower())) or len(w & GERMAN) >= 2
+
+
 def is_czech(q):
     """Czech, also when typed without accents."""
     return bool(CZ.search(q.lower())) or bool(set(re.findall(r"[a-z]+", q.lower())) & {
@@ -154,16 +172,18 @@ class Index:
         self.i8 = np.memmap(os.path.join(folder, "vectors.i8"), dtype=np.int8, mode="r", shape=(n, 384))
         self._docs = open(os.path.join(folder, "docs.tsv"), "rb").read().split(b"\n")
         self.full_in_ram = n <= 400_000          # small (full) indexes: exact search in RAM
-        if self.full_in_ram:
-            self.i8 = np.array(self.i8, dtype=np.float32) / 127.0
+        if self.full_in_ram:      # kept as int8 (a quarter of float32), widened piece by piece in search()
+            self.i8 = np.array(self.i8)
 
     def doc(self, i):
-        p, t, s = self._docs[i].decode("utf-8", "replace").split("\t")
-        return p, t, s
+        f = self._docs[i].decode("utf-8", "replace").split("\t")
+        return f[0], " ".join(f[1:-1]), f[-1]       # a title may contain a tab (older indexes)
 
     def search(self, qv, k=20):
         if self.full_in_ram:
-            sc = self.i8 @ qv
+            sc = np.empty(len(self.i8), dtype=np.float32)
+            for s in range(0, len(sc), 65536):
+                sc[s:s + 65536] = (self.i8[s:s + 65536].astype(np.float32) @ qv) / 127.0
             top = np.argpartition(-sc, min(k, len(sc) - 1))[:k]
             return sorted(((float(sc[i]), int(i)) for i in top), reverse=True)
         # 1) Hamming distance on sign bits (in RAM), 2) asymmetric re-score of the best 2,000
@@ -179,6 +199,38 @@ class Index:
         sc = (np.asarray(self.i8[c2], dtype=np.float32) / 127.0) @ qv
         order = np.argsort(-sc)[:k]
         return [(float(sc[j]), int(c2[j])) for j in order]
+
+
+class PdfIndex(Index):
+    """Passages of the PDFs inside one ZIM (bin/build-pdf-index.py): vectors plus texts.db, which also
+    does the word search, because Kiwix's own search doesn't look into PDFs."""
+
+    def __init__(self, folder):
+        self.meta = json.load(open(os.path.join(folder, "meta.json")))
+        self.vectors = self.meta.get("vectors", True)
+        if self.vectors:
+            super().__init__(folder)
+        # immutable: the drive may be read-only, and SQLite must not leave files next to the database
+        uri = "file:" + urllib.parse.quote(os.path.abspath(os.path.join(folder, "texts.db"))) + "?mode=ro&immutable=1"
+        self.db, self.lock = sqlite3.connect(uri, uri=True, check_same_thread=False), threading.Lock()
+
+    def sql(self, q, args):
+        with self.lock:
+            return self.db.execute(q, args).fetchall()
+
+    def passage(self, i):
+        """(path, book title, page, text)"""
+        return self.sql("select path, title, page, text from p where id=?", (i,))[0]
+
+    def words(self, text, k=20):
+        """Passage ids by word search: those with all words first, then those with most of them."""
+        ws = list(dict.fromkeys(fold(w) for w in content_words(text)))[:8]
+        out = []
+        for op in (" AND ", " OR ") if len(ws) > 1 else (" AND ",):
+            if ws and len(out) < k:
+                out += [r[0] for r in self.sql("select rowid from fts where fts match ? order by bm25(fts, 2.0, 1.0) limit ?",
+                                               (op.join(f'"{w}"' for w in ws), k)) if r[0] not in out]
+        return out[:k]
 
 
 class Librarian:
@@ -198,7 +250,7 @@ class Librarian:
             if v["kind"] != "zim":
                 continue
             stem = os.path.basename(v["file"])[:-4]
-            b = {"stem": stem, "title": v["name"], "index": {}, "notice": None}
+            b = {"stem": stem, "title": v["name"], "index": {}, "notice": None, "category": v.get("category")}
             for mode in ("light", "full"):
                 folder = os.path.join(self.data, "index", f"{stem}.{mode}")
                 stale = [f for f in os.listdir(os.path.join(self.data, "index"))
@@ -215,6 +267,9 @@ class Librarian:
                         b["index"][mode] = idx
                 elif stale:
                     b["notice"] = f"{v['name']}: search index is for another version; using word search"
+            meta = os.path.join(self.data, "index", f"{stem}.pdf", "meta.json")
+            if os.path.exists(meta) and json.load(open(meta))["count"] and not os.environ.get("SD_NO_PDF"):
+                b["pdf"] = PdfIndex(os.path.dirname(meta))
             self.books[iid] = b
 
     # ---------- local services ----------
@@ -298,6 +353,10 @@ class Librarian:
         except ValueError:
             p = {}
         p["areas"] = [a for a in p.get("areas", []) if a in self.topics["areas"]][:3]
+        if MEDICAL.search(fold(question)) and "medicine" in self.topics["areas"]:
+            # a health question is searched in the medical books first, whatever the model picked;
+            # stories and travel guides mention dog bites too, but don't answer them
+            p["areas"] = ["medicine"] + [a for a in p["areas"] if a not in ("medicine", "books_children")][:2]
         p.setdefault("en", question); p.setdefault("cs", question); p.setdefault("keywords", [])
         p["lang"] = "cs" if is_czech(question) else "en"
         if terms:                  # never trust the model over the list
@@ -323,7 +382,10 @@ class Librarian:
         found = {}
         # accented stems: Kiwix completes the last word, so "popálen" finds "Popálenina"
         for w, s_ in zip(words, stems):
-            for path, title in self.suggest(stem_, w[:len(s_)], 50) + self.suggest(stem_, w, 10):
+            # the stem prefix (50 results) already holds what the whole word (10) would find when they're
+            # the same text, as for most English words; each lookup costs ~3 s on the big Wikipedia
+            terms = [(w[:len(s_)], 50)] + ([(w, 10)] if w[:len(s_)] != w else [])
+            for path, title in [x for t_, n_ in terms for x in self.suggest(stem_, t_, n_)]:
                 sc = title_score(title, stems)
                 if sc >= 0.5 and not JUNK.match(title):
                     found[path] = (sc, title)
@@ -365,11 +427,21 @@ class Librarian:
                 e["score"] += w / (K_RRF + r); e["via"].add(via)
 
         ids = self.books_for(plan["areas"])
+        if not is_german(question):     # German collections answer German questions only (and are big: slow)
+            ids = [i for i in ids if book_lang(i) != "de"]
+        if not WORD_QUESTION.search(fold(question)):
+            # dictionaries answer "what does X mean / how do you say X", not how-to questions; Wiktionary
+            # costs 10-20 s per question and its entries crowded out real sources ("fire striker — Noun")
+            ids = [i for i in ids if self.books[i]["category"] != "dictionary"]
         if czech:
-            ids += [i for i in self.books if book_lang(i) == "cs" and i not in ids]
+            # every Czech collection, except novels and dictionaries unless the question is about books
+            ids += [i for i in self.books if book_lang(i) == "cs" and i not in ids and
+                    (self.books[i]["category"] not in ("books", "dictionary") or "books_children" in plan["areas"])]
         cs_words = " ".join(content_words(question))
-        for iid in ids:
-            stem_, bl = self.books[iid]["stem"], book_lang(iid)
+
+        def searches(iid):
+            """Kiwix word and title searches for one collection: [(results, via, weight)]."""
+            stem_, bl, out = self.books[iid]["stem"], book_lang(iid), []
             if czech and bl == "cs":
                 queries, titles = [question, cs_words], cs_words
             else:
@@ -377,10 +449,19 @@ class Librarian:
                 titles = plan["en"] if czech else question
             for q in dict.fromkeys(queries):
                 if q.strip():
-                    add(self.word_search(stem_, q, 10), iid, "words")
+                    out.append((self.word_search(stem_, q, 10), "words", 1.0))
             for tq in dict.fromkeys([titles] + (plan.get("cs_terms", []) if bl == "cs" else [])):
                 hits = self.title_search(stem_, tq)
-                add([(p, t) for p, t, sc in hits], iid, "title", 2.0 if hits and hits[0][2] > 0.95 else 1.0)
+                out.append(([(p, t) for p, t, sc in hits], "title", 2.0 if hits and hits[0][2] > 0.95 else 1.0))
+            return out
+
+        # one at a time by default: on a spinning USB disk parallel searches make the head jump
+        # between files and are several times slower; SD_SEARCH_THREADS=4 helps on an SSD.
+        # Results are added in the same order either way, so the ranking doesn't change
+        with ThreadPoolExecutor(SEARCH_THREADS) as ex:
+            for iid, res in zip(ids, ex.map(searches, ids)):
+                for lst, via, w in res:
+                    add(lst, iid, via, w)
         if setup in ("B", "C") and self.emb_ok():
             qv = self.embed(list(dict.fromkeys([question, plan["en"], plan["cs"]])), "query")
             for iid in ids:
@@ -395,14 +476,40 @@ class Librarian:
                                 hits[p] = (sc, t)
                     add([(p, t) for p, (sc, t) in sorted(hits.items(), key=lambda x: -x[1][0])],
                         iid, mode)
+        # PDFs: the book is the "article"; remember which of its passages matched
+        for iid in ids:
+            idx = self.books[iid].get("pdf")
+            if not idx or setup == "A":
+                continue
+            lists = [idx.words(q) for q in dict.fromkeys([plan["en"] if czech else question, plan["en"]])]
+            if idx.vectors and self.emb_ok():
+                lists += [[i for _, i in idx.search(v, 20)] for v in qv]
+            pas = {}
+            for lst in lists:
+                for r, i in enumerate(lst):
+                    pas[i] = pas.get(i, 0) + 1 / (K_RRF + r)
+            order, seen = sorted(pas, key=lambda i: -pas[i]), []
+            for i in order:
+                path, title, _, _ = idx.passage(i)
+                if path not in [p for p, _ in seen]:
+                    seen.append((path, title))
+                ranked.setdefault((iid, path), {"score": 0.0, "title": title, "via": set()}).setdefault("hits", []).append(i)
+            add(seen[:5], iid, "pdf", 2.0)
         best, titles = [], set()     # the same article is often in two books: keep the best one
         for key, e in sorted(ranked.items(), key=lambda x: -x[1]["score"]):
             if fold(e["title"]) not in titles:
                 titles.add(fold(e["title"])); best.append((key, e))
             if len(best) == k:
                 break
+        if not any("hits" in e for _, e in best):
+            # PDF books rank below articles found several ways; give the best one a place,
+            # so its passage competes on its own merit in best_sections()
+            pdf = next(((key, e) for key, e in sorted(ranked.items(), key=lambda x: -x[1]["score"])
+                        if "hits" in e and fold(e["title"]) not in titles), None)
+            if pdf:
+                best.append(pdf)
         return [{"item": iid, "stem": self.books[iid]["stem"], "path": p, "title": e["title"],
-                 "via": sorted(e["via"])} for (iid, p), e in best]
+                 "via": sorted(e["via"]), **({"hits": e["hits"][:12]} if "hits" in e else {})} for (iid, p), e in best]
 
     # ---------- layer 3: sections ----------
     def is_medical(self, question, plan, secs=()):
@@ -432,7 +539,14 @@ class Librarian:
 
     def best_sections(self, question, plan, arts, n=3):
         secs = []
+        czech = plan.get("lang") == "cs"
         for a in arts:
+            if a.get("hits"):        # a PDF book: the passages found, each on its page
+                for i in a["hits"]:
+                    _, _, page, text = self.books[a["item"]]["pdf"].passage(i)
+                    secs.append({**{k: v for k, v in a.items() if k != "hits"}, "section": f"{'strana' if czech else 'page'} {page}",
+                                 "page": page, "text": text, "quote": text, "opening": text})
+                continue
             try:
                 for h, t in sections_text(self.article(a["stem"], a["path"])):
                     if SOURCES.search(fold(h)):
@@ -463,6 +577,8 @@ class Librarian:
                      if len(w) > 4} - {stem(w) for w in GENERIC}
             for i, s in enumerate(secs):
                 h = fold(f"{s['section']}")
+                if s.get("page"):
+                    rank[i] -= 0.01           # books on the drive are often decades old: prefer the medical wikis
                 about = any(w.startswith(x) for x in names for w in re.findall(r"\w+", fold(s["title"])))
                 if dose and not about:
                     rank[i] -= 0.2            # never show another medicine's dose first
@@ -508,6 +624,9 @@ class Librarian:
                 "article really is about your problem. In a life-threatening emergency call 112.") + "".join(
                 f"\n\n[{i+1}] {s['title']}{' — ' + s['section'] if s['section'] else ''}\n{s['quote']}"
                 for i, s in enumerate(secs))
+            if any(s.get("page") for s in secs):
+                res["answer"] += ("\n\nU knih (se stranou) zkontrolujte rok vydání: starší rady už nemusí platit." if czech else
+                                  "\n\nFor books (with a page number), check the year of the edition: older advice may be out of date.")
         else:
             src = "\n\n".join(f"[{i+1}] {s['title']} — {s['section'] or 'intro'}:\n{s['text']}"
                               for i, s in enumerate(secs))
@@ -529,5 +648,6 @@ class Librarian:
         res["ai"] = self.ai
         t["answer"] = time.time()
         res["timing"] = {k: round(t[k] - t["start"], 1) for k in ("plan", "articles", "sections", "answer")}
-        res["links"] = [f"/content/{s['stem']}/{urllib.parse.quote(s['path'])}" for s in secs]
+        res["links"] = [f"/content/{s['stem']}/{urllib.parse.quote(s['path'])}" + (f"#page={s['page']}" if s.get("page") else "")
+                        for s in secs]
         return res
