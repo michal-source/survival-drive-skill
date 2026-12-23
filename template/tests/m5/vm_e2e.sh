@@ -77,7 +77,7 @@ json.dump(m, open(f"{s}/manifest.json", "w"), indent=1)
 P
 "$R/vendor/kiwix/kiwix-manage" drive-src/zim/library.xml add drive-src/zim/*.zim
 tar -C drive-src -cf - . | S "tar -C $A -xf - 2>/dev/null"
-tar -C "$DRV" -cf - builder bin/linux-x86_64 start.sh start.bat start.command START-HERE.txt \
+tar -C "$DRV" -cf - builder bin/linux-x86_64 bin/sources start.sh start.bat start.command START-HERE.txt \
   "models/$(basename "$E5")" "models/$(basename "$Q")" | S "tar -C $A -xf - 2>/dev/null"
 S "mkdir -p $A/manuals/own && echo mine > $A/manuals/own/notes.txt"     # a private folder: must stay out of a copy to give away
 scp -q -i key -P $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$R/tests/m5/menu_client.py" tester@127.0.0.1:
@@ -98,6 +98,7 @@ check "copy job finished and checked itself" '[ $RC = 0 ] && grep -q "^JOB copy 
 check "copy has the content and both models" 'S "test -f $B/zim/a_2026-01.zim && test -f $B/models/$(basename "$E5") && test -f $B/models/$(basename "$Q")"'
 check "copy leaves out the restricted item, house manual and own/" 'S "test ! -e $B/zim/b_2026-01.zim && test ! -e $B/manuals/home && test ! -e $B/manuals/own"'
 check "copy carries start files, programs and tools" 'S "test -f $B/start.sh && test -f $B/start.bat && test -x $B/bin/linux-x86_64/llama/llama-server && test -f $B/builder/template/setup/updating-machine.sh"'
+check "copy carries the programs' source code" 'S "test -f $B/bin/sources/SOURCES.txt && ls $B/bin/sources | grep -q ^kiwix-tools && ls $B/bin/sources | grep -q ^gcc-16"'
 check "copy is marked as a copy, to give away" 'S "python3 -c \"import json; m=json.load(open(\\\"$B/.survival-drive.json\\\")); print(bool(m.get(\\\"clone_of\\\")), m.get(\\\"shareable\\\"))\"" | grep -qx "True True"'
 stop
 
@@ -112,7 +113,8 @@ S "$MC updater" > updater.txt 2>&1; RC=$?
 check "setup finished (all 6 steps)" '[ $RC = 0 ] && grep -q "^JOB updater done" updater.txt' || tail -20 updater.txt
 S "cat ~/.local/state/survival-drive/ui/job.log" > updater-full.log      # the whole job log (the menu shows the last lines)
 check "programs and search model taken from the drive, not downloaded" 'grep -q "llama: z disku" updater-full.log && grep -q "kiwix: z disku" updater-full.log && grep -q "e5: z disku" updater-full.log'
-check "worker, downloader and timers running" '[ "$(S "systemctl --user is-active sd-aria2 sd-worker sd-worker-cpu sd-ratecap.timer sd-summary.timer" | grep -cx active)" = 5 ]'
+check "worker, downloader and timers running (incl. weekly check)" '[ "$(S "systemctl --user is-active sd-aria2 sd-worker sd-worker-cpu sd-ratecap.timer sd-summary.timer sd-check.timer" | grep -cx active)" = 6 ]'
+check "weekly check skips quietly with the drive unplugged" 'S "~/survival-drive/tools/update.sh --data /nonexistent --check --if-plugged" | grep -q "not plugged in"'
 check "the copy names this VM as its updater" 'S "python3 -c \"import json;print(json.load(open(\\\"$B/.survival-drive.json\\\"))[\\\"updater\\\"][\\\"host\\\"])\"" | grep -qx newpc'
 check "the drive folder is remembered (local.conf)" 'S "grep -qx DATA_DIR=$B ~/.config/survival-drive/local.conf"'
 check "first update check wrote its report for the copy" 'S "grep -q $B ~/.local/state/survival-drive/pending-updates.json"'

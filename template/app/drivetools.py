@@ -293,6 +293,39 @@ def pending_updates(data=None):
         for k, v in sorted(p.get("items", {}).items())]}
 
 
+FILL = ["lite", "core-1tb", "hdd-1tb", "full-2tb"]
+
+
+def plans(data):
+    """The sizes worked out by "update.sh --plan" for this drive (the menu's "Fill the drive")."""
+    out = []
+    for p in FILL:
+        try:
+            x = json.load(open(os.path.join(STATE, f"plan-{p}.json")))
+        except (OSError, ValueError):
+            continue
+        if os.path.realpath(x.get("data") or "") == os.path.realpath(data):
+            free = shutil.disk_usage(data).free
+            x["fits"] = x["to_download"] + x["reserve"] <= free
+            out.append(x)
+    return out
+
+
+def downloads(data):
+    """Downloads and index builds of this drive in the queue: running, waiting, failed (with the reason)."""
+    try:
+        st = json.loads(subprocess.run([sys.executable, os.path.join(BIN, "sd"), "status", "--json"],
+                                       capture_output=True, text=True, timeout=30).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    mine = lambda j: data in " ".join(j.get("cmd") or []) and j.get("name", "").startswith(("install-", "index-", "build-"))
+    pick = lambda j: {"id": j["id"], "name": j["name"].split("-", 1)[1], "attempts": j.get("attempts"),
+                      "reason": j.get("reason"), "state": j.get("state")}
+    return {"running": [pick(j) for j in st.get("running", []) if mine(j)],
+            "queued": [pick(j) for j in st.get("queued", []) if mine(j)],
+            "failed": [pick(j) for j in st.get("failed", []) if mine(j)]}
+
+
 # ---------------------------------------------------------------- the HTTP side (called by server.py)
 
 class Menu:
@@ -307,7 +340,8 @@ class Menu:
         return {"src": {"label": (clone.marker(self.data) or {}).get("label", "?"), "items": len(man["items"]),
                         "used": sum(v["size"] for v in man["items"].values())},
                 "drives": ds, "closed": closed, "job": self.jobs.status(),
-                "updater": updater_state(self.data), "pending": pending_updates(self.data)}
+                "updater": updater_state(self.data), "pending": pending_updates(self.data),
+                "plans": plans(self.data), "downloads": downloads(self.data) if os.path.isdir(os.path.join(STATE, "queue")) else None}
 
     def _drive(self, path):
         for d in drives(self.data, self.test)[0]:
@@ -371,6 +405,28 @@ class Menu:
                 return {"error": "Tento počítač to neumí (potřeba nainstalované Ubuntu). / This computer can't (needs installed Ubuntu)."}
             cmd = ["bash", os.path.join(REPO, "setup", "updating-machine.sh"), self.data] + (["--take-over"] if body.get("take_over") else [])
             return {"error": self.jobs.start("updater", "Nastavení aktualizačního počítače / setting up the updating computer", cmd)}
+        if path in ("/api/drive/plan", "/api/drive/fill", "/api/drive/retry"):
+            if not updater_state(self.data)["this_is_updater"]:
+                return {"error": "Tento počítač disk neaktualizuje. / This computer is not the updating computer."}
+            up = os.path.join(REPO, "tools", "update.sh")
+            if path.endswith("plan"):
+                cmd = ["bash", "-c", 'set -o pipefail; for p in "${@:2}"; do echo "STEP $p"; "$1" --data "$0" --plan "$p" | tail -3 || exit 1; done',
+                       self.data, up, *FILL]
+                return {"error": self.jobs.start("plan", "Počítám velikosti / working out the sizes", cmd)}
+            if path.endswith("fill"):
+                pl = {x["profile"]: x for x in plans(self.data)}
+                x = pl.get(body.get("profile"))
+                if not x:
+                    return {"error": "Nejdřív spočítejte velikosti. / Work out the sizes first."}
+                if not x["fits"]:
+                    return {"error": "Tato velikost se na disk nevejde. / This size doesn't fit on the drive."}
+                return {"error": self.jobs.start("fill", f"Plním disk: {x['profile']} / filling the drive",
+                                                 [up, "--data", self.data, "--fill", x["profile"]])}
+            failed = {j["id"] for j in ((downloads(self.data) or {}).get("failed") or [])}
+            if body.get("id") not in failed:
+                return {"error": "Takové stahování tu není. / No such download."}
+            r = subprocess.run([sys.executable, os.path.join(BIN, "sd"), "retry", body["id"]], capture_output=True, text=True)
+            return {} if r.returncode == 0 else {"error": (r.stderr or r.stdout).strip()}
         if path in ("/api/drive/check", "/api/drive/approve"):
             if not updater_state(self.data)["this_is_updater"]:
                 return {"error": "Tento počítač disk neaktualizuje. / This computer is not the updating computer."}

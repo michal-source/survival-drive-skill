@@ -34,7 +34,7 @@ fi
 chmod +x $R/bin/* $R/tools/*.sh
 cp $R/systemd/*.service $R/systemd/*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now sd-aria2.service sd-worker.service sd-worker-cpu.service sd-ratecap.timer sd-summary.timer
+systemctl --user enable --now sd-aria2.service sd-worker.service sd-worker-cpu.service sd-ratecap.timer sd-summary.timer sd-check.timer
 sleep 4
 systemctl --user --no-pager --plain list-units 'sd-*'
 $R/bin/sd-ratecap --show | sed 's/^/aria2 limit now: /'

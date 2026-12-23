@@ -1,0 +1,22 @@
+{
+ "_doc": "The printable binder (tools/make-binder.py -> binder/binder.html on the drive): chapters of articles taken word for word from one collection each. zim: the collection's name without its date; articles: paths in it; keep: which section headings to take after the opening (regex, empty = all); limit: characters per article. Only freely licensed collections, so copies given away can carry the binder.",
+ "about": "Nejdůležitější postupy na papíře, pro chvíle bez počítače i bez proudu. Vše je doslovně převzaté ze zdrojů na disku (žádný text od AI), u každého článku je zdroj a licence. Neprošlo kontrolou lékaře. Most important procedures on paper, for when there is no computer or power. Word for word from the sources on the drive (no AI text), each with its source and licence. Not reviewed by a medical professional.",
+ "licence": "Texty: WikiSkripta, MDWiki a Appropedia, licence CC BY-SA (uvedení autora, stejná licence); autoři jsou uvedeni v historii každého článku na webu zdroje. Nouzové karty: zdroje u každé karty. / Texts: WikiSkripta, MDWiki and Appropedia, CC BY-SA; authors are listed in each article's history on the source's website. Quick cards: sources on each card.",
+ "chapters": [
+  {"title": "První pomoc (česky)", "zim": "wikiskripta_cs_all_maxi", "credit": "wikiskripta.eu", "keep": "", "limit": 5000,
+   "articles": ["První_pomoc", "Krvácení_(první_pomoc)", "Šok", "Bezvědomí", "Tonutí", "Ošetření_popáleniny", "Zlomeniny",
+                "První_pomoc_při_poranění_páteře", "Podchlazení", "Omrzliny", "Tepelný_úpal", "Anafylaktický_šok", "Otravy",
+                "Epileptický_záchvat", "Hypoglykemie", "Dehydratace", "Průjem", "Porod_překotný"]},
+  {"title": "First aid and illness (English)", "zim": "mdwiki_en_all_maxi", "credit": "mdwiki.org",
+   "keep": "sign|symptom|treat|manag|first aid|prevent", "limit": 5000,
+   "articles": ["Burn", "Wound", "Bone_fracture", "Head_Injury", "Hypothermia", "Frostbite", "Heat_Stroke", "Drowning",
+                "Anaphylaxis", "Snakebite", "Insect_bites_and_stings", "Carbon_Monoxide_Poisoning", "Oral_Rehydration_Therapy",
+                "Cholera", "Sepsis", "Tetanus", "Rabies"]},
+  {"title": "Water and hygiene (English)", "zim": "appropedia_en_all_maxi", "credit": "appropedia.org", "keep": "", "limit": 5000,
+   "about": "Clean water first: most illness after a disaster comes from dirty water and poor hygiene.",
+   "articles": ["Water_purification", "SODIS", "Chlorination", "Community_Chlorine_Dosing", "Biosand_filter", "Ceramic_water_filter",
+                "Hand-washing", "Single_pit_latrine", "Ventilated_Improved_Pit_Latrine"]},
+  {"title": "Heat and cooking (English)", "zim": "appropedia_en_all_maxi", "credit": "appropedia.org", "keep": "", "limit": 4000,
+   "articles": ["Rocket_Stove", "Solar_cooker"]}
+ ]
+}

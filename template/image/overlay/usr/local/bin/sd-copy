@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""sd-copy: "Copy this drive" for the keyboard-only console (sd-console). The same steps and checks as the
+menu page /copy, through the same calls to the app (http://127.0.0.1:8080/api/drive/...): pick a disk, pick
+who it is for and how much, confirm, watch it run, eject. The app does the work; this only shows it."""
+import json, os, re, subprocess, sys, time, urllib.parse, urllib.request
+
+APP = os.environ.get("SD_APP", "http://127.0.0.1:8080")
+BT = "SURVIVAL DRIVE · Kopírovat disk / Copy this drive"
+
+
+def get(path):
+    return json.load(urllib.request.urlopen(APP + path, timeout=300))
+
+
+def post(path, body):
+    page = urllib.request.urlopen(APP + "/copy", timeout=30).read().decode()
+    token = json.loads(re.search(r'const TOKEN=("[^"]+")', page)[1])
+    r = urllib.request.Request(APP + path, json.dumps(body).encode(),
+                               {"Content-Type": "application/json", "X-SD-Token": token})
+    return json.load(urllib.request.urlopen(r, timeout=300))
+
+
+def dialog(*args):
+    """(ok, chosen tag or ''); ok is None for the extra button (Refresh)."""
+    r = subprocess.run(["dialog", "--backtitle", BT, *args], stderr=subprocess.PIPE, text=True)
+    return {0: True, 3: None}.get(r.returncode, False), r.stderr.strip()
+
+
+def msg(text, h=10):
+    dialog("--msgbox", text, str(h), "74")
+
+
+def gb(n):
+    return f"{n / 1e9:.0f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB"
+
+
+def follow():
+    """Show the job's last lines until it ends; Ctrl+C asks whether to stop it."""
+    while True:
+        try:
+            j = get("/api/drive/state")["job"]
+            if j.get("state") != "running":
+                return j
+            text = "\n".join(j.get("log", [])[-12:])
+            subprocess.run(["dialog", "--backtitle", BT, "--title", " " + j.get("title", "") + " ",
+                            "--infobox", text + "\n\n[Ctrl+C = přerušit / stop]", "20", "76"])
+            time.sleep(3)
+        except KeyboardInterrupt:
+            if dialog("--yesno", "Přerušit kopírování? Příště se naváže.\nStop copying? It resumes next time.", "8", "60")[0]:
+                post("/api/drive/stop", {})
+
+
+def main():
+    while True:
+        try:
+            s = get("/api/drive/state")
+        except OSError:
+            msg("Knihovna ještě neběží, zkuste to za chvíli.\nThe library isn't running yet, try again shortly.")
+            return 1
+        if s["job"].get("state") == "running":
+            j = follow()
+            break
+        items = []
+        for d in s["drives"]:
+            note = d.get("refused") or ""
+            tag = "x" if note else str(len(items) + 1)
+            items.append((tag, f"{d['label']}  {gb(d.get('size', 0))}, volno / free {gb(d.get('free', 0))}"
+                                + ("  (už je kopie / a copy)" if d.get("copy") else "") + (f"  – {note[:60]}" if note else ""), d))
+        for c in s.get("closed", []):
+            items.append(("o" + str(len(items) + 1), f"{c.get('label') or c['dev']}  {gb(c.get('size', 0))}  – zavřený, otevřít / closed, open it", c))
+        if not items:
+            ok, _ = dialog("--yes-label", "Obnovit / Refresh", "--no-label", "Zpět / Back", "--yesno",
+                           "Nevidím žádný jiný disk. Připojte prázdný disk (aspoň tak velký jako data) a zvolte Obnovit.\n\n"
+                           "No other drive found. Plug in an empty drive and choose Refresh.", "10", "74")
+            if not ok:
+                return 0
+            continue
+        menu = []
+        for tag, text, _ in items:
+            menu += [tag if tag != "x" else "-", text]
+        ok, t = dialog("--title", " Kam kopírovat? / Copy to which drive? ", "--ok-label", "Vybrat / Select",
+                       "--cancel-label", "Zpět / Back", "--extra-button", "--extra-label", "Obnovit / Refresh",
+                       "--menu", f"Zdroj / source: {s['src']['label']}, {s['src']['items']} položek / items, {gb(s['src']['used'])}",
+                       "18", "76", "8", *menu)
+        if ok is None:
+            continue                                      # Refresh
+        if not ok:
+            return 0
+        if t == "-":
+            msg("Na tento disk kopii udělat nejde (důvod je v seznamu).\nA copy can't go on this drive (the reason is in the list).")
+            continue
+        chosen = next(x for x in items if x[0] == t)
+        if t.startswith("o"):
+            r = post("/api/drive/open", {"dev": chosen[2]["dev"]})
+            if r.get("error"):
+                msg(r["error"])
+            continue
+        d = chosen[2]
+        o = get("/api/drive/options?target=" + urllib.parse.quote(d["path"]))
+        if o.get("error"):
+            msg(o["error"]); continue
+        opts = [x for x in o["options"] if x["fits"]]
+        if not opts:
+            msg(f"Na disk {d['label']} se nevejde ani nejmenší kopie.\nNot even the smallest copy fits on {d['label']}.")
+            continue
+        menu = []
+        for i, x in enumerate(opts, 1):
+            who = "pro někoho jiného / to give away" if x["shareable"] else "pro mě / for me"
+            menu += [str(i), f"{who}: {x['name']}, {gb(x['total'])}"]
+        ok, t = dialog("--title", " Co kopírovat? / What to copy? ", "--menu",
+                       "Pro někoho jiného: bez vašich soukromých složek a bez obsahu, který se nesmí předávat.\n"
+                       "To give away: leaves out your private folders and what may not be passed on.",
+                       "18", "76", "8", *menu)
+        if not ok:
+            continue
+        x = opts[int(t) - 1]
+        left = ("\n\nVynechá se / left out: " + ", ".join(x["left"][:12]) + (" …" if len(x["left"]) > 12 else "")) if x["left"] else ""
+        if not dialog("--yesno", f"Kopírovat {x['name']} ({gb(x['total'])}) na disk {d['label']}?\n"
+                      f"Copy {x['name']} ({gb(x['total'])}) to {d['label']}?\n\n"
+                      "Soubory, které na disku už jsou, zůstanou. / Files already on that drive stay." + left, "16", "74")[0]:
+            continue
+        r = post("/api/drive/copy", {"target": d["path"], "shareable": x["shareable"], "profile": x["profile"]})
+        if r.get("error"):
+            msg(r["error"]); continue
+        j = follow()
+        break
+    if j.get("state") == "done" and j.get("kind") == "copy":
+        if dialog("--yes-label", "Vysunout / Eject", "--no-label", "Později / Later", "--yesno",
+                  "Kopie je hotová a zkontrolovaná.\nThe copy is complete and checked.", "8", "60")[0]:
+            r = post("/api/drive/eject", {"path": j.get("target")})
+            msg(r.get("error") or "Disk lze odpojit. / The drive can be unplugged.", 8)
+    else:
+        msg("Kopírování nedoběhlo. / The copy did not finish.\n\n" + "\n".join(j.get("log", [])[-8:]), 18)
+    post("/api/drive/clear", {})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

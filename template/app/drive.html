@@ -25,6 +25,8 @@ pre{background:#f3f3ef;border-radius:8px;padding:.6rem;font-size:.8rem;white-spa
 
 <div class="box" id="updbox"><h2>Tento počítač / This computer</h2><div id="upd"></div></div>
 
+<div class="box" id="fillbox" hidden><h2>Naplnit disk / Fill the drive</h2><div id="filll"></div></div>
+<div class="box" id="dlbox" hidden><h2>Stahování / Downloads</h2><div id="dll"></div></div>
 <div class="box" id="updates" hidden><h2>Aktualizace ke schválení / Updates to approve</h2><div id="updl"></div></div>
 
 <script>
@@ -40,7 +42,7 @@ const gb=b=>b<1e9?Math.max(1,Math.round(b/1e6))+' MB':(b/1e9).toFixed(b<1e10?1:0
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-SD-Token':TOKEN},body:JSON.stringify(body||{})});
  const d=await r.json();if(d.error)alert(d.error);await load();return d}
 
-async function load(){S=await(await fetch('/api/drive/state')).json();drawJob();drawDrives();drawUpd()}
+async function load(){S=await(await fetch('/api/drive/state')).json();drawJob();drawDrives();drawUpd();drawFill()}
 
 function drawDrives(){
  const busy=S.job.state==='running'; let h='';
@@ -92,7 +94,7 @@ function drawJob(){const j=S.job,el=$('job');const KIND={copy:['copy'],updater:[
  el.innerHTML=h}
 
 function drawUpd(){const u=S.updater,busy=S.job.state==='running';let h='';
- if(u.this_is_updater){h+='<p class="ok">Tento počítač už je aktualizační počítač. / This computer already is the updating computer.</p><p class="muted">Nové verze najdete v <a href="/updates">Aktualizovat disk</a> tlačítkem Zkontrolovat teď; stáhnou se až po vašem schválení. / Check for new versions under Update the drive; nothing downloads until you approve.</p>'
+ if(u.this_is_updater){h+='<p class="ok">Tento počítač už je aktualizační počítač. / This computer already is the updating computer.</p><p class="muted">Jednou týdně hledá nové verze; stáhnou se až po vašem schválení v <a href="/updates">Aktualizovat disk</a>. / It looks for new versions weekly; nothing downloads until you approve under Update the drive.</p>'
   +'<p class="muted">Chcete aktualizovat z jiného počítače? Spusťte disk na něm a tam zvolte <i>Vytvořit aktualizační počítač</i>. / To move this job to another computer, start the drive there and choose this option there.</p>'}
  else{
   if(u.drive_updater&&u.drive_updater.host)h+='<p>Disk teď aktualizuje počítač <b>'+esc(u.drive_updater.host)+'</b> (od / since '+esc((u.drive_updater.since||'').slice(0,10))+'). Disk smí aktualizovat jen jeden počítač. / Only one computer may update a drive.</p>';
@@ -114,6 +116,23 @@ function drawUpd(){const u=S.updater,busy=S.job.state==='running';let h='';
  g+='<button class="light" '+(busy?'disabled':'')+' onclick="post(\'/api/drive/check\')">Zkontrolovat teď / Check now</button>';
  $('updl').innerHTML=g}
 
+function drawFill(){const u=S.updater,busy=S.job.state==='running',on=MODE==='updates'&&u.this_is_updater;
+ $('fillbox').hidden=!on;$('dlbox').hidden=!on||!S.downloads;if(!on)return;
+ let h='<p class="muted">Vyberte, kolik obsahu má disk mít. Stahuje se jen to, co na disku ještě není, rychlostí nejvýš 20 Mbit/s; stahování po přerušení samo pokračuje. / Choose how much the drive holds. Only what is missing is downloaded, at most 20 Mbit/s; it resumes by itself.</p>';
+ if(S.plans&&S.plans.length){h+='<table><tr><th>Velikost / size</th><th>Obsah / content</th><th>Stáhnout / to download</th><th></th></tr>';
+  S.plans.forEach(p=>{h+='<tr><td><b>'+esc(p.profile)+'</b></td><td>'+p.items+' položek / items, '+gb(p.total)+'</td><td>'+gb(p.to_download)+(p.to_download?' (~'+p.hours+' h)':'')+'</td><td>'
+   +(!p.to_download?'<span class="ok">hotovo / done</span>':p.fits?'<button '+(busy?'disabled':'')+' onclick="fill(\''+esc(p.profile)+'\','+p.to_download+')">Stáhnout / Download</button>':'<span class="warn">nevejde se / doesn\'t fit</span>')+'</td></tr>'});
+  h+='</table><p class="muted">Spočítáno / worked out: '+esc((S.plans[0].made||'').slice(0,16).replace('T',' '))+'</p>'}
+ h+='<button class="light" '+(busy?'disabled':'')+' onclick="post(\'/api/drive/plan\')">'+(S.plans&&S.plans.length?'Spočítat znovu / Work out again':'Spočítat velikosti / Work out the sizes')+'</button>';
+ $('filll').innerHTML=h;
+ const D=S.downloads;if(!D)return;let g='';
+ if(D.running.length)g+='<p>Právě běží / running: <b>'+D.running.map(j=>esc(j.name)).join(', ')+'</b></p>';
+ g+='<p class="muted">Ve frontě / waiting: '+D.queued.length+'</p>';
+ if(D.failed.length){g+='<p class="warn">Nepodařilo se (zkouší se znovu samo, nebo hned tlačítkem) / Failed (tried again by itself, or now):</p><table>';
+  D.failed.forEach(j=>{g+='<tr><td>'+esc(j.name)+'</td><td class="muted">'+esc(j.reason||'')+', pokusů / attempts '+(j.attempts||0)+'</td><td><button class="light" onclick="post(\'/api/drive/retry\',{id:\''+esc(j.id)+'\'})">Zkusit znovu / Try again</button></td></tr>'});g+='</table>'}
+ else if(!D.running.length&&!D.queued.length)g+='<p class="ok">Nic se nestahuje. / Nothing downloading.</p>';
+ $('dll').innerHTML=g}
+function fill(p,n){if(confirm('Stáhnout velikost '+p+' ('+gb(n)+')? Disk se pak plní sám, i přes noc.\nDownload size '+p+' ('+gb(n)+')? The drive then fills by itself.'))post('/api/drive/fill',{profile:p})}
 function setup(take){if(!confirm((take?'Převzít aktualizace disku na tento počítač? Ten druhý počítač pak disk aktualizovat nemá.\n\n':'')+'Nastavit tento počítač? Stáhne asi 300 MB programů a jednou se zeptá na heslo k počítači.\nSet up this computer? About 300 MB download; asks for the password once.'))return;
  post('/api/drive/updater',{take_over:take})}
 function approve(){const ids=[...document.querySelectorAll('input.upd:checked')].map(x=>x.value);if(!ids.length)return;

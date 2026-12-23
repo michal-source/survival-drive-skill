@@ -1,0 +1,10 @@
+[Unit]
+Description=Survival Drive: weekly check for new versions (downloads nothing)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/survival-drive/tools/update.sh --check --if-plugged
+# the printable binder follows the collections (skipped when the drive or kiwix-serve isn't there)
+ExecStartPost=-%h/survival-drive/vendor/pyenv/bin/python %h/survival-drive/tools/make-binder.py
+Nice=10

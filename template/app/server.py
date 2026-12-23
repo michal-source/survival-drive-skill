@@ -14,6 +14,7 @@ Article links point at kiwix-serve, which the launcher starts next to this app.
 import argparse, html, json, os, re, secrets, sys, threading, traceback, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the tools: repo, or builder/template on a drive
 from librarian import Librarian  # noqa: E402
 from cards import Cards  # noqa: E402
 
@@ -33,7 +34,7 @@ button{font:inherit;padding:.6rem 1rem;border:0;border-radius:8px;background:#2d
 @media print{form,.nav,.sub,h1{display:none} .card{break-inside:avoid}}
 .warn{color:#8a1c1c} .nav{margin:0 0 1rem;font-size:.95rem}
 </style></head><body>
-<p class="nav"><a href="/">← Menu</a> · <a href="/search">Zeptat se / Ask</a> · <a href="/books">Knihovna / Library</a> · <a href="/cards/">Nouzové karty / Quick cards</a></p>
+<p class="nav"><a href="/">← Menu</a> · <a href="/search">Zeptat se / Ask</a> · <a href="/books">Knihovna / Library</a> · <a href="/cards/">Nouzové karty / Quick cards</a> · <a href="/gaps">Co knihovna nemá / What it lacks</a></p>
 <h1>Survival Drive — knihovník / librarian</h1>
 <p class="sub">Offline knihovna a asistent. Odpovědi jsou z knihovny na tomto disku a odkazují na zdroje.
 Při ohrožení života volejte 112. / Offline library and assistant; answers cite their sources.</p>
@@ -81,7 +82,8 @@ a.tile b{display:block;font-size:1.3rem;color:#2d5a27} a.tile span{color:#555;fo
  <span>Na jiný připojený disk, pro sebe nebo pro někoho jiného. / Onto another plugged-in drive, for you or for someone else.</span></a>
 <a class="tile" href="/updater"><b>4. Vytvořit aktualizační počítač / Set up an updating computer</b>
  <span>UPDATER_TEXT</span></a>
-<p class="sos">Při ohrožení života volejte <b>112</b> (155 záchranka). · <a href="/cards/">Nouzové karty / Emergency cards</a></p>
+<p class="sos">Při ohrožení života volejte <b>112</b> (155 záchranka). · <a href="/cards/">Nouzové karty / Emergency cards</a>
+ · <a href="/binder">Příručka k tisku / Printable binder</a></p>
 </body></html>"""
 
 
@@ -153,6 +155,53 @@ def render_books(lib, K):
     h.append('</select> <input name="pattern" placeholder="slovo / word"> <button>Hledat / Search</button></form><ul>')
     h += [f'<li><a href="{esc(K)}/content/{esc(b["stem"])}/">{esc(b["title"])}</a></li>' for b in items]
     return "".join(h) + "</ul>"
+
+
+def render_gaps(lib):
+    """What the library lacks: per topic area, the catalogue's collections that aren't on this drive (and the
+    smallest size that has them), then the known limits (config/gaps.json)."""
+    cfg = os.path.join(REPO, "config")
+    try:
+        topics = json.load(open(os.path.join(cfg, "topics.json"), encoding="utf-8"))["areas"]
+        cat = {i["id"]: i for i in json.load(open(os.path.join(cfg, "items.json"), encoding="utf-8"))["items"]}
+    except (OSError, ValueError, KeyError):
+        return "<p>Katalog na tomto disku chybí. / The catalogue isn't on this drive.</p>"
+    sizes = {}
+    for prof in ("lite", "core-1tb", "hdd-1tb", "full-2tb"):
+        try:
+            p = json.load(open(os.path.join(cfg, "profiles", prof + ".json")))
+        except (OSError, ValueError):
+            continue
+        for i in p.get("items", []):
+            sizes.setdefault(i["id"] if isinstance(i, dict) else i, prof)
+    have = set(lib.books) | set(json.load(open(os.path.join(lib.data, "manifest.json")))["items"])
+    h = ['<h2>Co knihovna nemá / What the library lacks</h2><p class="muted">Sbírky z katalogu, které na tomto disku nejsou, '
+         'podle témat. Přidat je může aktualizační počítač (větší velikost disku). / Catalogue collections not on this drive, '
+         'by topic. The updating computer can add them (a larger size).</p>']
+    total = 0
+    for area, t in topics.items():
+        kin = lambda i: (cat.get(i, {}).get("source") or {}).get("kiwix")
+        have_src = {kin(i) for i in have if kin(i)}
+        miss = [i for i in t.get("items", []) if i not in have and i in cat and not (kin(i) and kin(i) in have_src)]  # another flavour is here
+        on = [i for i in t.get("items", []) if i in have]
+        total += len(miss)
+        h.append(f'<h3>{esc(t.get("cs", area).split(",")[0].capitalize())} / {esc(t.get("en", area).split(",")[0])}'
+                 f' <small class="muted">({len(on)} na disku / on the drive)</small></h3>')
+        if miss:
+            h.append("<ul>" + "".join(f'<li>{esc(cat[i].get("name") or i)} <small class="muted">'
+                                      f'{esc(sizes.get(i, "jen ručně / added by hand"))} · {esc(cat[i].get("licence") or "")}'
+                                      f'</small></li>' for i in miss) + "</ul>")
+        else:
+            h.append('<p class="muted">Vše z katalogu je tu. / Everything in the catalogue is here.</p>')
+    if not total:
+        h.insert(1, '<p>Na disku je celý katalog. / The drive holds the whole catalogue.</p>')
+    try:
+        lim = json.load(open(os.path.join(cfg, "gaps.json"), encoding="utf-8"))["limits"]
+        h.append('<h2>Známé slabiny / Known limits</h2><ul>' + "".join(
+            f'<li>{esc(x["cs"])}<br><small class="muted">{esc(x["en"])}</small></li>' for x in lim) + "</ul>")
+    except (OSError, ValueError, KeyError):
+        pass
+    return "".join(h)
 
 
 def make_handler(lib, kiwix_public, test_targets=()):
@@ -267,6 +316,8 @@ def make_handler(lib, kiwix_public, test_targets=()):
                 return page()
             if u.path == "/books":
                 return page("", render_books(lib, kiwix_public))
+            if u.path == "/gaps":
+                return page("", render_gaps(lib))
             if u.path == "/cards/":
                 return page("", cards.page(kiwix_public, stems()))
             if u.path == "/api/card":
@@ -274,6 +325,11 @@ def make_handler(lib, kiwix_public, test_targets=()):
                 if (qs.get("format") or [""])[0] == "text":
                     return self.send(200, card_text(q), "text/plain; charset=utf-8")
                 return self.send(200, json.dumps({"cards": cards.match(q), "html": card_html(q)}, ensure_ascii=False))
+            if u.path == "/binder":
+                if os.path.exists(os.path.join(lib.data, "binder", "binder.html")):
+                    return self.static(os.path.join(lib.data, "binder"), "binder.html")
+                return page("", "<p>Příručka k tisku na tomto disku zatím není (vytváří ji aktualizační počítač: "
+                                "tools/make-binder.py). / The printable binder isn't on this drive yet.</p>")
             if u.path.startswith("/cards/"):
                 return self.static(os.path.join(lib.data, "quickcards"), u.path[len("/cards/"):] or "index.html")
             if u.path == "/ask":

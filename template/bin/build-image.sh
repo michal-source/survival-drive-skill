@@ -22,6 +22,7 @@ nice -n 10 mmdebstrap --mode=unshare --variant=apt --format=tar \
   --components=main,restricted,universe,multiverse \
   --include="$PKGS" \
   --aptopt='APT::Install-Recommends "false"' \
+  --aptopt='Acquire::http::Dl-Limit "2400"' --aptopt='Acquire::https::Dl-Limit "2400"' \
   --setup-hook='mkdir -p "$1/etc/apt/preferences.d"' \
   --setup-hook='printf "Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 100\n\nPackage: firefox-esr*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n" > "$1/etc/apt/preferences.d/mozilla"' \
   --customize-hook="sync-in $R/image/overlay /" \

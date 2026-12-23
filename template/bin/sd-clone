@@ -174,7 +174,7 @@ def estimate(src, dst, shareable=False, profile=None):
 
 
 SYSTEM_NAMES = {"System Volume Information", "$RECYCLE.BIN", ".Trash-1000", "lost+found", ".fseventsd", ".Spotlight-V100"}
-OURS = {"zim", "models", "index", "maps", "manuals", "books", "quickcards", "builder", "bin", "start.sh", "start.bat",
+OURS = {"zim", "models", "index", "maps", "manuals", "books", "quickcards", "binder", "builder", "bin", "start.sh", "start.bat",
         "start.command", "START-HERE.txt", "manifest.json", MARKER, STATE}
 
 
@@ -244,6 +244,10 @@ def main():
                 print(f"   {iid}: {why}")
         if a.shareable:
             print("left out: every own/ and private/ folder, manuals/home, manuals/cars (the user's own)")
+            progs = [d for d in os.listdir(os.path.join(src, "bin")) if d != "sources"] if os.path.isdir(os.path.join(src, "bin")) else []
+            if progs and not os.path.exists(os.path.join(src, "bin", "sources", "SOURCES.txt")):
+                print("WARNING: the programs' source code (bin/sources) is not on this drive; a copy to give away should"
+                      " carry it (GPL). On the updating computer: tools/fetch-programs.py --only sources")
         if not bfiles:
             print("note: no builder/ (tools) on the source; give --builder-from so the copy can update itself")
         if need > free:

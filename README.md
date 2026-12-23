@@ -29,7 +29,8 @@ It contains the tools and the list of sources, not the content. You download tha
 | 🖥️ | **Run it live:** boot a PC from the drive into its own Linux, with a simple browser screen or keyboard-only text mode | 🧪 |
 | ▶️ | **Run it as an app** on Linux, without rebooting or installing anything | 🧪 |
 | ▶️ | Run it as an app on Windows and macOS, with programs carried on the drive | 🧪 built; not yet tried on a real Windows PC or any Mac |
-| 🧠 | Picks an AI model that fits the computer | ✅ two models, by free memory · 🚧 larger ones |
+| 🧠 | Picks an AI model that fits the computer: 0.8B, 2B, and 4B or 9B on strong PCs and Apple silicon | ✅ 0.8B, 2B · 🧪 4B, 9B (chosen by rule, not yet tried on such a PC) |
+| 🖨️ | **Printable binder:** the quick cards and about 45 first-aid, water and hygiene articles, word for word, for A4 | ✅ |
 | 🔄 | Updates only what has a new version, and only after you approve | ✅ |
 | 💾 | **Copies itself** to another disk, with no internet, from Linux or Windows | 🧪 |
 | 🏭 | **Sets up a new updating computer** from the drive alone (Ubuntu) | 🧪 |
@@ -50,8 +51,10 @@ Plug it into any computer and double-click the start file for that system:
 
 Nothing is installed: the programs run from the drive. The browser opens on a menu with four buttons:
 
-1. **Find information:** ask the librarian or browse the library.
-2. **Update the drive:** see new versions and approve them (on the updating computer).
+1. **Find information:** ask the librarian or browse the library. Also there: the emergency quick cards, the **printable
+   binder** and **what the library lacks** (collections not on this drive, and its known limits).
+2. **Update the drive:** on the updating computer, choose how much content the drive holds (it works out each size and
+   whether it fits), follow the downloads and retry failed ones, see new versions and approve them.
 3. **Copy this drive:** onto another plugged-in disk, for yourself or to give away.
 4. **Set up an updating computer:** turn this Ubuntu PC into the one that keeps the drive up to date.
 
@@ -84,9 +87,12 @@ so searching is quick on a weak computer too.
 | under 1.5 GB | none, search only | ✅ |
 | 1.5 GB | Qwen3.5 0.8B | ✅ |
 | 3 GB | Qwen3.5 2B | ✅ |
-| more, or a graphics card | Qwen3.5 4B, 9B | 🚧 on the drive, not chosen automatically yet |
+| 4.5 GB and about 12 CPU threads, or a Mac with Apple chip | Qwen3.5 4B | 🧪 |
+| 9 GB and about 24 threads, or a Mac with Apple chip and 8 GB | Qwen3.5 9B | 🧪 |
 
-On a four-core mini PC with no graphics card, expect about 30 seconds for a health question and 45 for others.
+On a four-core mini PC with no graphics card, expect about 30 seconds for a health question and 45 for others. The bigger
+models are chosen only where they answer about as fast: on that mini PC the 4B reads 2.6 times and writes 2.1 times slower
+than the 2B. `SD_MODEL=0.8B|2B|4B|9B|none` overrides the choice.
 
 ### Health questions
 Small AI models get medical facts wrong. In our tests one described the wrong illness. So for health questions the
@@ -126,7 +132,8 @@ comes from the [Kiwix library](https://library.kiwix.org). You can add your own 
 The **updating machine** is an always-on Linux PC with internet that the drive is plugged into. A small one is enough.
 
 - **The drive knows what it holds.** A file list on it records the version, size and checksum of every item.
-- **Only new versions are downloaded.** The machine compares that list with the sources and shows you what changed.
+- **Filling a new drive is a choice in the menu.** Pick a size; only what is missing is downloaded.
+- **Only new versions are downloaded.** Once a week the machine compares that list with the sources and shows you what changed.
 - **Nothing changes without your yes.** The old version is removed only after the new one passed its checksum.
 - **It survives interruptions.** Downloads continue after a restart and can have a speed limit.
 
@@ -146,8 +153,11 @@ You choose a size (small, medium, large or everything, whatever fits) and who it
 - **For someone else:** leaves out your private folders, your house and car manuals, and anything whose licence doesn't
   allow passing it on. The list of what was left out is shown before copying.
 
+The live system's keyboard-only text mode can copy the drive too (menu **K**).
+
 A copy carries the start files, the programs and the tools, so it can make further copies and set up its own updating
-computer. Interrupted copies continue where they stopped; running it again later brings an older copy up to date.
+computer. It also carries the source code of the GPL programs on it (`bin/sources/`, about 110 MB), so it can be passed
+on as their licence asks. Interrupted copies continue where they stopped; running it again later brings an older copy up to date.
 
 **Tested end to end** in a fresh Ubuntu virtual machine (`template/tests/m5/vm_e2e.sh`): start from a drive, copy it for
 someone else through the menu, start from the copy, and set up an updating computer from the copy's menu. The new
@@ -181,8 +191,6 @@ Better to know these before you need the drive:
 - **One map only.** The catalogue has an offline street map of Czechia, Slovakia and Austria; other regions need adding.
 - **Windows and Mac are untested on real computers.** The Windows parts were tested under Wine, the Mac parts not at all.
   macOS may refuse the start file the first time (right-click › Open). Copying from a Mac isn't built yet.
-- **Copies to give away carry GPL programs without their source code yet** (Kiwix, and one library on Linux). Until the
-  sources are added, point the person to [kiwix.org](https://kiwix.org) and the GCC project for them.
 - **Booting a computer from a copy isn't ready.** A copy has the library and the start files, not yet the live system.
 
 How it was tested, with all the weak results: [librarian.md](reference/librarian.md).
@@ -213,4 +221,5 @@ and sets up its own updating computer.
 licence of its sources: CC BY-SA (WikiSkripta, MDWiki, Czech Wikipedia), Open Government Licence v3.0 (NHS; contains public
 sector information licensed under it) or public domain (US government). Each card names its sources. The content, AI models and programs it downloads have their own licences:
 see `licence` for each item in `template/config/items.json`; the programs carried on the drive are listed in
-`template/config/programs.json` (Kiwix: GPL-3, llama.cpp: MIT, Python: PSF, numpy: BSD).
+`template/config/programs.json` (Kiwix: GPL-3, llama.cpp: MIT, Python: PSF, numpy: BSD); the drive carries the source
+code of the GPL and LGPL parts in `bin/sources/`.

@@ -119,15 +119,30 @@ class Services:
                 p.kill()
 
 
-def model(free):
-    """2B if >= 3 GB free memory, else 0.8B if >= 1.5 GB, else none (hwcheck will decide later)."""
-    pick = lambda pat: (sorted(glob.glob(os.path.join(D, "models", pat))) or [None])[0]
-    if free >= 3000:
-        m = pick("Qwen3.5-2B*.gguf") or pick("*qwen3.5-2b*.gguf")
-        if m:
-            return m
-    if free >= 1500:
-        return pick("Qwen3.5-0.8B*.gguf") or pick("*qwen3.5-0.8b*.gguf")
+def model(free, threads=None, sysname=None):
+    """The largest model this computer answers with in about the time the 2B takes on a 4-core mini PC
+    (~40 s for a question). Measured there (2026-12-23, 4 threads, CPU): the 4B reads text 2.6x and writes
+    2.1x slower than the 2B, so it needs about twice the cores; the 9B about four times. Apple silicon runs
+    them on its graphics (Metal), so there memory decides. Health answers quote articles, not the model.
+    SD_MODEL=0.8B|2B|4B|9B|none overrides (if that file is on the drive)."""
+    def pick(size):
+        fs = glob.glob(os.path.join(D, "models", f"Qwen3.5-{size}-*.gguf")) or \
+            glob.glob(os.path.join(D, "models", f"*qwen3.5-{size.lower()}*.gguf"))
+        return (sorted(f for f in fs if "mmproj" not in f.lower()) or [None])[0]
+    want = os.environ.get("SD_MODEL")
+    if want:
+        return None if want.lower() == "none" else pick(want.upper())
+    threads = threads or os.cpu_count() or 2
+    sysname = sysname or system()
+    metal = sysname == "macos-arm64"
+    ladder = [("9B", 9000, 24), ("4B", 4500, 12), ("2B", 3000, 0), ("0.8B", 1500, 0)]
+    for size, mem, cores in ladder:
+        if metal and size in ("9B", "4B"):
+            mem, cores = {"9B": 8000, "4B": 4500}[size], 0
+        if free >= mem and threads >= cores:
+            m = pick(size)
+            if m:
+                return m
     return None
 
 

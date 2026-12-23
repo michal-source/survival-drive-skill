@@ -1,0 +1,10 @@
+[Unit]
+Description=Survival Drive: check for new versions once a week
+
+[Timer]
+OnCalendar=Sun 10:00
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

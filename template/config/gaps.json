@@ -1,0 +1,10 @@
+{
+ "_doc": "Known limits of the library, shown on the page /gaps ('What the library lacks') next to the collections missing from this drive. Only what tests showed (reports/, skill/reference/librarian.md); dated.",
+ "limits": [
+  {"cs": "Naskenované PDF (stránky jen jako obrázky) se neprohledávají: letáky a některé staré příručky.", "en": "Scanned PDFs (pages that are only pictures) are not searched: flyers and some old manuals.", "since": "2026-12-18"},
+  {"cs": "Česky je hlavně WikiSkripta a česká Wikipedie; většina návodů první pomoci je anglicky, takže české otázky často vedou na anglický text.", "en": "Czech is mostly WikiSkripta and Czech Wikipedia; most first-aid guides are in English.", "since": "2026-12-15"},
+  {"cs": "Nouzové karty jsou jen pro pět stavů (resuscitace, krvácení, infarkt, dušení, mrtvice) a neprošly kontrolou lékaře.", "en": "Quick cards cover five emergencies only (CPR, bleeding, heart attack, choking, stroke) and were not reviewed by a medical professional.", "since": "2026-12-15"},
+  {"cs": "Mapa je jen jedna: Česko, Slovensko a Rakousko.", "en": "One map only: Czechia, Slovakia and Austria.", "since": "2026-12-19"},
+  {"cs": "Dávkování léků: knihovna má odborné texty (MDWiki, WikiSkripta), ne příbalové letáky konkrétních přípravků.", "en": "Medicine doses: the library has medical texts (MDWiki, WikiSkripta), not the package leaflets of specific products.", "since": "2026-12-23"}
+ ]
+}

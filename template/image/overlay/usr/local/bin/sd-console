@@ -46,6 +46,7 @@ while :; do
     4 "Soubory a manuály / Files and manuals (Midnight Commander)" \
     5 "Wi-Fi a síť / network" \
     6 "Záchranné nástroje / Rescue tools ›" \
+    K "Kopírovat tento disk / Copy this drive" \
     7 "Grafický prohlížeč / Graphical browser" \
     8 "Grafická plocha / Desktop" \
     9 "Příkazový řádek / Shell" \
@@ -58,6 +59,7 @@ while :; do
     4) mc "$DATA/manuals" "$DATA";;
     5) nmtui;;
     6) rescue;;
+    K) sd-copy || pause;;
     7) sd-graphics browser || pause;;
     8) sd-graphics desktop || pause;;
     9) echo "exit = zpět do menu / back to the menu"; bash;;

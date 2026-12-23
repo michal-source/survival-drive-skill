@@ -123,7 +123,7 @@ def sha256(path):
 def write_json(path, obj):
     """Atomic write: temp file in the same folder, fsync, rename over."""
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=1, ensure_ascii=False)
         f.flush()
         os.fsync(f.fileno())
@@ -150,3 +150,34 @@ class FileLock:
             self.f.seek(0)
             msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
         self.f.close()
+
+
+def drive_settings(data, config=None):
+    """Put the librarian's settings on the drive, from config/: index/topics.json (only items the drive holds,
+    so a copy given away names nothing it left out), index/cs-terms.json, quickcards/cards.json. Rewrites a file
+    only if it changed. Returns the files written."""
+    config = config or os.path.join(REPO, "config")
+    items = set(json.load(open(os.path.join(data, "manifest.json")))["items"])
+
+    def only_here(obj):
+        if isinstance(obj, dict):
+            return {k: [i for i in v if i in items] if k == "items" and isinstance(v, list) else only_here(v)
+                    for k, v in obj.items()}
+        return obj
+    out = []
+    for src, dst, fix in (("topics.json", "index/topics.json", only_here), ("cs-terms.json", "index/cs-terms.json", None),
+                          ("quickcards.json", "quickcards/cards.json", None)):
+        s = os.path.join(config, src)
+        if not os.path.exists(s):
+            continue
+        obj = json.load(open(s, encoding="utf-8"))
+        obj = fix(obj) if fix else obj
+        d = os.path.join(data, *dst.split("/"))
+        try:
+            if json.load(open(d, encoding="utf-8")) == obj:
+                continue
+        except (OSError, ValueError):
+            pass
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        write_json(d, obj); out.append(dst)
+    return out

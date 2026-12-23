@@ -28,4 +28,12 @@ check "copy done and checked" '[[ $j == *"\"kind\": \"copy\""* ]] && [[ $j == *"
 check "photo kept, shareable content there, personal not" '[ -f "$T/new-drive2/photo.jpg" ] && [ -f "$T/new-drive2/zim/a_2026-01.zim" ] && [ ! -e "$T/new-drive2/zim/b_2026-01.zim" ] && [ ! -e "$T/new-drive2/manuals/home" ]'
 r=$(post /api/drive/approve '{"ids":["anything"]}')
 check "approve refuses ids not in the update report" '[[ $r == *"error"* ]]'
+st=$(curl -s $U/api/drive/state)
+check "state carries the fill sizes and downloads" '[[ $st == *"\"plans\""* ]] && [[ $st == *"\"downloads\""* ]]'
+check "fill without worked-out sizes: refused" '[[ $(post /api/drive/fill "{\"profile\":\"lite\"}") == *"error"* ]]'
+check "retry of a download that isn't failed: refused" '[[ $(post /api/drive/retry "{\"id\":\"0001-x\"}") == *"error"* ]]'
+check "updates page has the fill and downloads parts" '[[ $(curl -s $U/updates) == *"fillbox"* ]] && [[ $(curl -s $U/updates) == *"dlbox"* ]]'
+check "binder link in the menu; /binder answers" '[[ $m == *"/binder"* ]] && [ "$(curl -s -o /dev/null -w %{http_code} $U/binder)" = 200 ]'
+g=$(curl -s $U/gaps)
+check "what-it-lacks page: topic areas and known limits" '[[ $g == *"What the library lacks"* ]] && [[ $g == *"Known limits"* ]] && [[ $g == *"<h3>"* ]]'
 echo "$ok passed, $bad failed"; [ $bad = 0 ]

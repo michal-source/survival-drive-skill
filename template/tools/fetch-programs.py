@@ -4,7 +4,8 @@
 Put the programs the launchers need on the drive: bin/<system>/{kiwix,llama,python} for every system in
 config/programs.json (official builds, pinned). Downloads through aria2 (so the drive's rate cap covers them) into <data>/staging/programs/,
 checks each file (publisher's checksum the first time, our recorded sha256 after that), unpacks into
-bin/<system>.new and swaps it in. numpy is unpacked into that system's Python. Files already
+bin/<system>.new and swaps it in. numpy is unpacked into that system's Python. bin/sources/ gets the source
+code of the GPL/LGPL parts, which copies given away must carry ("--only sources" for just that). Files already
 fetched with the right checksum are not downloaded again. Never touches anything else on the drive.
 """
 import argparse, hashlib, json, os, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
@@ -48,7 +49,9 @@ def resolve(e):
         meta = json.load(urllib.request.urlopen(urllib.request.Request(f"https://pypi.org/pypi/{e['pypi']}/json", headers=UA), timeout=60))
         u = next(u for u in meta["urls"] if u["filename"] == e["file"])
         return u["url"], e["file"], "sha256:" + u["digests"]["sha256"]
-    name = urllib.request.unquote(e["url"].rsplit("/", 1)[1])
+    name = e.get("file") or urllib.request.unquote(e["url"].rsplit("/", 1)[1])
+    if e["check"] == "tofu":
+        return e["url"], name, None                     # no publisher checksum: only our recorded sha256
     if e["check"] == "md5-url":
         md5 = urllib.request.urlopen(urllib.request.Request(e["url"] + ".md5", headers=UA), timeout=60).read().decode().split()[0]
         return e["url"], name, "md5:" + md5
@@ -94,6 +97,55 @@ def site_packages(py, system):
     return os.path.join(lib, next(n for n in os.listdir(lib) if n.startswith("python3")), "site-packages")
 
 
+SOURCES_TXT = """Source code / Zdrojový kód
+
+These archives are the source code of the free programs on this drive that are under the GNU GPL or LGPL,
+in exactly the versions on it. Whoever gives this drive to others passes these on with it, as those licences
+ask. Each line: file, licence, which program it belongs to.
+Tyto archivy jsou zdrojový kód svobodných programů na tomto disku (licence GNU GPL/LGPL), přesně v těch
+verzích, které na disku jsou. Kdo disk předá dál, předává s ním i je.
+
+"""
+
+
+def fetch_one(e, dest):
+    """Download e to dest unless our pinned copy is already there; check it; record a first sha256."""
+    url, fname, check = resolve(e)
+    want = e.get("sha256")
+    if not (os.path.exists(dest) and want and digest(dest, "sha256") == want):
+        print(f"downloading {fname}", flush=True)
+        get(url, dest)
+    bad = want and digest(dest, "sha256") != want
+    if check:
+        algo, hexd = check.split(":", 1)
+        bad = bad or digest(dest, algo) != hexd
+    if bad:
+        os.remove(dest)
+        sys.exit(f"CHECKSUM MISMATCH {fname}: removed")
+    if not want:
+        e["sha256"] = digest(dest, "sha256"); e["size"] = os.path.getsize(dest)
+        return True
+    return False
+
+
+def sources(data, lock):
+    """bin/sources/: the GPL/LGPL source archives, kept in step with config/programs.json."""
+    d = os.path.join(data, "bin", "sources"); os.makedirs(d, exist_ok=True)
+    changed, keep, lines = False, {"SOURCES.txt"}, []
+    for e in lock["sources"]["files"]:
+        fname = e.get("file") or urllib.request.unquote(e["url"].rsplit("/", 1)[1])
+        changed |= fetch_one(e, os.path.join(d, fname))
+        keep.add(fname); lines.append(f"{fname}  {e['licence']}  {e['for']}\n  from {e['url']}\n  sha256 {e['sha256']}\n")
+    for f in os.listdir(d):
+        if f not in keep:
+            os.remove(os.path.join(d, f))               # an older version no longer on the drive
+    with open(os.path.join(d, "SOURCES.txt"), "w", encoding="utf-8", newline="\r\n") as f:
+        f.write(SOURCES_TXT + "\n".join(lines))
+    size = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))
+    print(f"sources: ok, bin/sources {size / 1e6:.0f} MB", flush=True)
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=conf().get("DATA_DIR", "/mnt/SURVIVAL_DATA"))
@@ -104,6 +156,8 @@ def main():
     lock = json.load(open(LOCK))
     stage = os.path.join(a.data, "staging", "programs"); os.makedirs(stage, exist_ok=True)
     changed = False
+    if not a.only or "sources" in a.only:
+        changed |= sources(a.data, lock)
     for system, progs in lock["systems"].items():
         if a.only and system not in a.only:
             continue

@@ -110,5 +110,92 @@
     "size": 14747053
    }
   }
+ },
+ "sources": {
+  "_doc": "Source code that copies given to others must carry: the GPL/LGPL parts of the programs above, exactly the versions in those builds (kiwix-serve --version). Fetched into bin/sources/ by tools/fetch-programs.py; copies carry bin/ whole. Permissive parts (curl, zlib, ICU, pugixml, zstd, lzma, llama.cpp, Python, numpy, OpenBLAS) need no source. libgfortran inside numpy's OpenBLAS is covered by the GCC Runtime Library Exception; libgomp next to llama-server is too, but its source goes along anyway. 'check' tofu: the publisher gives no checksum over HTTPS, our sha256 is recorded on the first download.",
+  "files": [
+   {
+    "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools-3.8.1.tar.xz",
+    "check": "md5-url",
+    "licence": "GPL-3.0",
+    "for": "kiwix (windows)",
+    "sha256": "dd769c9bd3d75b59ad9e451b128187b128da6a10b1241bb2d0325fe4aafe51a3",
+    "size": 531416
+   },
+   {
+    "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools-3.8.2.tar.xz",
+    "check": "md5-url",
+    "licence": "GPL-3.0",
+    "for": "kiwix (linux, macos)",
+    "sha256": "1238f85984fb5c98aff646f6cec22b5bcf7c832c31b8a24df07c34f436c929f9",
+    "size": 531604
+   },
+   {
+    "url": "https://download.kiwix.org/release/libkiwix/libkiwix-14.1.1.tar.xz",
+    "check": "md5-url",
+    "licence": "GPL-3.0",
+    "for": "kiwix (windows)",
+    "sha256": "e232f42bba33561493e2d7318c3be60d8508e83a8891a8358135519dedc5ff5a",
+    "size": 1123600
+   },
+   {
+    "url": "https://download.kiwix.org/release/libkiwix/libkiwix-14.2.0.tar.xz",
+    "check": "md5-url",
+    "licence": "GPL-3.0",
+    "for": "kiwix (linux, macos)",
+    "sha256": "6431e3dd31edcfc9a1cf2930a266616e845002882211adfe4c1dab9c28af540b",
+    "size": 1126448
+   },
+   {
+    "url": "https://github.com/openzim/libzim/archive/refs/tags/9.4.0.tar.gz",
+    "file": "libzim-9.4.0.tar.gz",
+    "check": "tofu",
+    "licence": "GPL-2.0-or-later",
+    "for": "kiwix (windows)",
+    "sha256": "000d6e413963754c0e28327fbdd0a04afd05ea2a728f6438ef96795a2aa3edb8",
+    "size": 274484
+   },
+   {
+    "url": "https://github.com/openzim/libzim/archive/refs/tags/9.5.0.tar.gz",
+    "file": "libzim-9.5.0.tar.gz",
+    "check": "tofu",
+    "licence": "GPL-2.0-or-later",
+    "for": "kiwix (linux, macos)",
+    "sha256": "0e5290a21a4efe8281dfa2325c59d465ba8ace7ccc1082554763c1a58fdd3b42",
+    "size": 276415
+   },
+   {
+    "url": "https://oligarchy.co.uk/xapian/1.4.23/xapian-core-1.4.23.tar.xz",
+    "check": "tofu",
+    "licence": "GPL-2.0-or-later",
+    "for": "kiwix (all)",
+    "sha256": "30d3518172084f310dab86d262b512718a7f9a13635aaa1a188e61dc26b2288c",
+    "size": 3024644
+   },
+   {
+    "url": "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-0.9.76.tar.gz",
+    "check": "tofu",
+    "licence": "LGPL-2.1-or-later",
+    "for": "kiwix (all)",
+    "sha256": "f0b1547b5a42a6c0f724e8e1c1cb5ce9c4c35fb495e7d780b9930d35011ceb4c",
+    "size": 2199858
+   },
+   {
+    "url": "http://archive.ubuntu.com/ubuntu/pool/main/g/gcc-16/gcc-16_16-20260322.orig.tar.gz",
+    "check": "sha256:7be0bbf2ed1797e31161993ea641331d230b9b95f1ca263e7e840a5843b61a4a",
+    "licence": "GPL-3.0 with GCC Runtime Library Exception",
+    "for": "libgomp.so.1 next to llama-server (linux), Ubuntu libgomp1 16-20260322-1ubuntu1.1",
+    "sha256": "7be0bbf2ed1797e31161993ea641331d230b9b95f1ca263e7e840a5843b61a4a",
+    "size": 101830903
+   },
+   {
+    "url": "http://archive.ubuntu.com/ubuntu/pool/main/g/gcc-16/gcc-16_16-20260322-1ubuntu1.1.debian.tar.xz",
+    "check": "sha256:ccb8cce02d97ab8aaddae055fc3ac388df039f321a5a5bc8ec38086f52c4d2e3",
+    "licence": "GPL-3.0",
+    "for": "Ubuntu's patches and build files for the libgomp above",
+    "sha256": "ccb8cce02d97ab8aaddae055fc3ac388df039f321a5a5bc8ec38086f52c4d2e3",
+    "size": 629884
+   }
+  ]
  }
 }
