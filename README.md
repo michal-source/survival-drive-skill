@@ -26,7 +26,7 @@ It contains the tools and the list of sources, not the content. You download tha
 | 📚 | Offline library with word search, readable on any computer with the free [Kiwix](https://kiwix.org) app | ✅ |
 | 🔎 | Ask in your own words, in Czech or English; every result links to its source | ✅ |
 | 🚑 | **Emergency quick cards** for CPR, severe bleeding, heart attack, choking and stroke, shown at once, before any search | ✅ |
-| 🖥️ | **Run it live:** boot a PC from the drive into its own Linux, with a simple browser screen or keyboard-only text mode | 🧪 |
+| 🖥️ | **Run it live:** boot a PC from the drive into its own Linux, with a simple browser screen or keyboard-only text mode (`setup/write-live.sh` puts it on the drive) | 🧪 |
 | ▶️ | **Run it as an app** on Linux, without rebooting or installing anything | 🧪 |
 | ▶️ | Run it as an app on Windows and macOS, with programs carried on the drive | 🧪 built; not yet tried on a real Windows PC or any Mac |
 | 🧠 | Picks an AI model that fits the computer: 0.8B, 2B, and 4B or 9B on strong PCs and Apple silicon | ✅ 0.8B, 2B · 🧪 4B, 9B (chosen by rule, not yet tried on such a PC) |
