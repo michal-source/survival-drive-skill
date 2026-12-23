@@ -1,0 +1,26 @@
+SURVIVAL DRIVE - JAK SPUSTIT / HOW TO START
+===========================================
+
+Windows:  dvakrat kliknete na  start.bat
+          Otevre se cerne okno - nechte ho otevrene. Menu se otevre v prohlizeci.
+Mac:      dvakrat kliknete na  start.command  (otevre se Terminal - nechte ho otevreny)
+          Kdyz Mac rekne, ze soubor nelze otevrit: prave tlacitko > Otevrit > Otevrit.
+Linux:    prave tlacitko na  start.sh  > Spustit jako program  (nebo v terminalu: sh start.sh)
+
+Pak v prohlizeci zvolte, co chcete delat: hledat informace, aktualizovat disk,
+zkopirovat disk, nebo vytvorit aktualizacni pocitac.
+Nic se do pocitace neinstaluje. Zavrenim okna se vse zastavi.
+Pri ohrozeni zivota volejte 112 (155 zachranka).
+
+Kdyz nic z toho nejde: knihovnu (slozka zim) otevre i aplikace Kiwix (kiwix.org).
+
+-------------------------------------------
+Windows:  double-click  start.bat. A black window opens - keep it open. The menu opens in the browser.
+Mac:      double-click  start.command  (Terminal opens - keep it open).
+          If the Mac says it cannot open it: right-click > Open > Open.
+Linux:    right-click  start.sh  > Run as a program  (or in a terminal: sh start.sh)
+
+Then choose in the browser: find information, update the drive, copy the drive,
+or set up an updating computer. Nothing is installed. Closing the window stops everything.
+In an emergency call 112.
+If none of this works: the Kiwix app (kiwix.org) opens the library (the zim folder) too.

@@ -1,5 +1,9 @@
 """Shared helpers for the survival-drive tools: config, drive guard, aria2 RPC, manifest."""
-import fcntl, hashlib, json, os, shutil, datetime, urllib.request
+import hashlib, json, os, platform, shutil, sys, datetime, urllib.request
+try:
+    import fcntl                     # Linux / Mac
+except ImportError:                  # Windows: the copy tools run there too (FileLock uses msvcrt)
+    fcntl = None
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.expanduser("~/.local/state/survival-drive")
@@ -7,6 +11,23 @@ SECRET = os.path.join(STATE, "aria2", "rpc-secret")
 LOCAL_CONF = os.path.expanduser("~/.config/survival-drive/local.conf")
 MARKER = ".survival-drive.json"
 PAUSE = 75   # exit code: "paused, not failed" (drive missing, low space)
+
+
+def system():
+    """bin/<system>/ folder name on the drive for this computer: linux-x86_64, windows-x86_64, macos-arm64, ..."""
+    m = platform.machine().lower()
+    arch = "arm64" if m in ("arm64", "aarch64") else "x86_64" if m in ("x86_64", "amd64") else m
+    return ("windows" if os.name == "nt" else "macos" if sys.platform == "darwin" else "linux") + "-" + arch
+
+
+def program(data, folder, name):
+    """A bundled program: this machine's vendor/<folder>/ (an updating computer), else the drive's
+    bin/<system>/<folder>/ (any computer started from the drive). None if neither has it."""
+    exe = name + (".exe" if os.name == "nt" else "")
+    for p in (os.path.join(REPO, "vendor", folder, exe), os.path.join(data or "", "bin", system(), folder, exe)):
+        if os.path.isfile(p):
+            return p
+    return None
 
 
 def now():
@@ -114,8 +135,18 @@ class FileLock:
         self.path = path
     def __enter__(self):
         self.f = open(self.path, "a")
-        fcntl.flock(self.f, fcntl.LOCK_EX)
+        if fcntl:
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+        else:
+            import msvcrt
+            self.f.seek(0)
+            msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)
         return self
     def __exit__(self, *a):
-        fcntl.flock(self.f, fcntl.LOCK_UN)
+        if fcntl:
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+        else:
+            import msvcrt
+            self.f.seek(0)
+            msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
         self.f.close()

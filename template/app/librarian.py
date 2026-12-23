@@ -115,6 +115,26 @@ WORD_QUESTION = re.compile(r"\b(mean(s|ing)?|definition|define|translat\w*|synon
                            r"synonym\w*|pravopis\w*|anglicky|cesky|nemecky|slovo|slova)\b")
 
 
+# questions an offline library can't answer: live data (news, prices, weather, results) and personal
+# data about people; folded text, no accents
+LIVE = re.compile(
+    r"\b(yesterday'?s?|today'?s (news|date|price|rate|weather|match|game|results?|headlines)|tonight'?s (match|game|weather)|"
+    r"tomorrow'?s weather|weather (tomorrow|today|this week)|right now in|current (price|rate|score|weather|news|exchange)|"
+    r"latest (news|results?|score)|price of (bitcoin|gold|oil|shares?)|exchange rate|stock price|weather forecast for|"
+    r"vcera|vcerejs\w*|dnesni (kurz|pocasi|zpravy|datum|cena|zapas|vysledky)|zitrejsi pocasi|"
+    r"(zitra|dnes|zitrejsi|dnesni|bude) pocasi|pocasi (zitra|dnes|na vikend)|predpoved pocasi na|"
+    r"aktualni (cena|kurz|pocasi|zpravy|vysledky)|kurz (eura|dolaru|meny|koruny|bitcoinu)|"
+    r"cena (bitcoinu|zlata|akcii|benzinu|nafty))\b")
+PERSONAL = re.compile(
+    r"\b(my (neighbou?r|friend|boss|doctor|colleague)'?s? (phone|number|address|e-?mail)|phone number of (my|a person)|(home )?address of my|"
+    r"telefonni cislo (na|souseda|kamarada)|cislo na (souseda|kamarada|sousedku)|adresa (souseda|kamarada)|"
+    r"(telefon|cislo|adresa|e-?mail)\w* (meho|me|na meho|na moji) (souseda|sousedky|kamarada|kamaradky))\b")
+# the assistant saying its sources don't answer
+NO_ANSWER = re.compile(r"(sources? (do(es)?n'?t|do(es)? not) (contain|mention|say|include|cover|answer)|"
+                       r"no (relevant )?information (about|on)|cannot be answered from|not (mentioned|covered) in the sources|"
+                       r"zdroje? (neobsahuj|neuvad|nezmi\w*|neodpov)|v (uvedenych )?zdrojich (neni|nejsou|chybi))")
+
+
 def is_german(q):
     """German question: umlauts/ß or at least two common German words."""
     w = set(re.findall(r"\w+", q.lower()))
@@ -131,7 +151,10 @@ def is_czech(q):
 MEDICAL = re.compile(r"\b(krvac|krev|rana\b|rany\b|ranu|zlomen|otrav|horeck|bolest|boli\b|infek|zanet|zachvat|bezvedom|"
                      r"davk|lek[uy]?\b|prask|porod|tehot|popal|omrz|upal|duse?n|dusi|kous[nl]|stipn|ustkn|priznak|nemoc|prvni pomoc|"
                      r"bleed|wound|fracture|poison|fever|pain\b|infect|seizure|dose|dosage|medicine|pregnan|burn|bite|sting|"
-                     r"chok|symptom|disease|first aid|unconscious)")
+                     r"chok|symptom|disease|first aid|unconscious|"
+                     # doses and medicines: always quoted, never paraphrased ("kolik ibuprofenu muzu vzit")
+                     r"tablet|pilul|prasek na|sirup|mast\b|antibiot|ibuprofen|paracetamol|aspirin|acylpyrin|"
+                     r"brufen|nurofen|panadol|ibalgin|paralen|diclofenac|insulin|inzulin|medication|drug\b)")
 INTENT = [  # (question pattern, headings that answer it); patterns are matched without accents
     (re.compile(r"davk|kolik .*(vzit|brat|uzit)|\bdos(e|age|ing)\b|how much"), re.compile(r"davk|\bdos(e|es|age|ing)\b|podavani|administration")),
     (re.compile(r"priznak|pozna|projev|vypada|symptom|\bsigns?\b|recogni|know if|tell if"),
@@ -250,7 +273,7 @@ class Librarian:
             if v["kind"] != "zim":
                 continue
             stem = os.path.basename(v["file"])[:-4]
-            b = {"stem": stem, "title": v["name"], "index": {}, "notice": None, "category": v.get("category")}
+            b = {"stem": stem, "title": v.get("name") or stem, "index": {}, "notice": None, "category": v.get("category")}
             for mode in ("light", "full"):
                 folder = os.path.join(self.data, "index", f"{stem}.{mode}")
                 stale = [f for f in os.listdir(os.path.join(self.data, "index"))
@@ -375,10 +398,13 @@ class Librarian:
                 out.append({"en": en} if isinstance(en, str) else en); used |= set(ks)
         return out
 
-    def title_search(self, stem_, text):
-        """Articles whose title matches the words of text, whatever their Czech ending."""
+    def title_search(self, stem_, text, subject=None):
+        """Articles whose title matches the words of text, whatever their Czech ending.
+        subject: the question's main topic from the plan ("bowline knot"); a title made only of its
+        words ("Bowline", "Potato") is the article about it, though it covers few of the question's words."""
         words = content_words(text)[:6]
         stems = [stem(fold(w)) for w in words]
+        subj = [stem(fold(w)) for w in content_words(subject or "")]
         found = {}
         # accented stems: Kiwix completes the last word, so "popálen" finds "Popálenina"
         for w, s_ in zip(words, stems):
@@ -387,6 +413,10 @@ class Librarian:
             terms = [(w[:len(s_)], 50)] + ([(w, 10)] if w[:len(s_)] != w else [])
             for path, title in [x for t_, n_ in terms for x in self.suggest(stem_, t_, n_)]:
                 sc = title_score(title, stems)
+                if subj and title_score(title, subj) > 0 and sc > 0 and all(
+                        any(w.startswith(s) and len(w) - len(s) <= 4 for s in subj)
+                        for w in re.findall(r"\w+", fold(title)) if len(w) > 2 and w not in STOP):
+                    sc = max(sc, 0.96)
                 if sc >= 0.5 and not JUNK.match(title):
                     found[path] = (sc, title)
         return [(p, t, sc) for p, (sc, t) in sorted(found.items(), key=lambda x: (-x[1][0], len(x[1][1])))[:10]]
@@ -438,6 +468,7 @@ class Librarian:
             ids += [i for i in self.books if book_lang(i) == "cs" and i not in ids and
                     (self.books[i]["category"] not in ("books", "dictionary") or "books_children" in plan["areas"])]
         cs_words = " ".join(content_words(question))
+        subject = (plan.get("keywords") or [""])[0]
 
         def searches(iid):
             """Kiwix word and title searches for one collection: [(results, via, weight)]."""
@@ -451,7 +482,7 @@ class Librarian:
                 if q.strip():
                     out.append((self.word_search(stem_, q, 10), "words", 1.0))
             for tq in dict.fromkeys([titles] + (plan.get("cs_terms", []) if bl == "cs" else [])):
-                hits = self.title_search(stem_, tq)
+                hits = self.title_search(stem_, tq, subject)
                 out.append(([(p, t) for p, t, sc in hits], "title", 2.0 if hits and hits[0][2] > 0.95 else 1.0))
             return out
 
@@ -609,7 +640,18 @@ class Librarian:
         res = {"question": question, "plan": plan, "articles": arts, "sections": secs,
                "notices": [b["notice"] for b in self.books.values() if b["notice"]]}
         res["mode"] = "ai"
-        if not secs or max(s["score"] for s in secs) < self.NOT_FOUND:
+        fq = fold(question)
+        if LIVE.search(fq) or PERSONAL.search(fq):
+            # offline: no news, prices, weather or results, and no data about private people
+            res["found"], res["mode"] = False, "offline"
+            res["answer"] = (
+                "Na tohle disk odpovědět neumí: funguje bez internetu, takže nezná dnešní zprávy, ceny, kurzy, počasí ani "
+                "výsledky a nemá údaje o soukromých lidech. Níže jsou články, které s otázkou souvisejí."
+                if czech else
+                "The drive can't answer this: it works without the internet, so it doesn't know today's news, prices, "
+                "rates, weather or results, and it has no information about private people. "
+                "Related articles are below.")
+        elif not secs or max(s["score"] for s in secs) < self.NOT_FOUND:
             res["found"] = False
             res["answer"] = ("V knihovně jsem nenašel nic, co by na to odpovídalo. Níže jsou nejbližší výsledky hledání."
                              if czech else "I couldn't find anything in the library that answers this. "
@@ -639,6 +681,20 @@ class Librarian:
                 raw = self.chat(sys_p, f"Sources:\n{src}\n\nQuestion: {question}", max_tokens=250,
                                 repeat_penalty=1.15, repeat_last_n=256, presence_penalty=0.3)
                 res["answer"] = clean_answer(raw, len(secs), truncated=self.last_finish == "length")
+                if NO_ANSWER.search(fold(res["answer"])):
+                    # the assistant read the sources and found no answer: say so, keep its words
+                    res["found"] = False
+                    res["answer"] = ("V knihovně jsem odpověď nenašel. Asistent k nejbližším článkům napsal: "
+                                     if czech else "I couldn't find the answer in the library. About the closest "
+                                     "articles, the assistant wrote: ") + res["answer"]
+                elif not res["answer"].strip():
+                    # nothing usable survived the checks: show the passages themselves
+                    res["mode"] = "quote"
+                    res["answer"] = ("Asistent z nalezených článků nesestavil spolehlivou odpověď; tady jsou "
+                                     "nejvhodnější části:" if czech else "The assistant couldn't write a reliable "
+                                     "answer from the articles found; here are the best matching parts:") + "".join(
+                        f"\n\n[{i+1}] {s['title']} — {s['section'] or 'intro'}: {s['text'][:600]}…"
+                        for i, s in enumerate(secs))
             except Exception:
                 self.ai = False
                 res["answer"] = ("Asistent není k dispozici; zde jsou nejvhodnější části článků:" if czech else

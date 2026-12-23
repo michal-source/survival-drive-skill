@@ -1,26 +1,29 @@
 #!/bin/bash
 # Survival Drive — M0 one-time root setup of the build machine (Ubuntu).
-# Run as:  sudo bash ~/survival-drive/setup/m0-root-setup.sh
+# Run as:  sudo bash ~/survival-drive/setup/m0-root-setup.sh [--updater]
+#   --updater: a computer that only keeps a drive updated (setup/updating-machine.sh runs this through pkexec):
+#              fewer packages, no KVM group, and the user's session is not restarted.
 # Safe to run again (idempotent). Touches no disk partitions.
 set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo."; exit 1; }
-U=${SUDO_USER:?run with sudo from your normal user}; ID=$(id -u "$U"); GD=$(id -g "$U")
+U=${SUDO_USER:-$(id -nu "${PKEXEC_UID:-0}")}; [ "$U" != root ] || { echo "run with sudo (or pkexec) from your normal user"; exit 1; }
+ID=$(id -u "$U"); GD=$(id -g "$U"); UPD=0; [ "${1:-}" = --updater ] && UPD=1
 
 echo "== 1/5 Installing packages"
 apt-get update -qq
-apt-get install -y \
+if [ $UPD = 1 ]; then apt-get install -y aria2 exfatprogs python3-venv curl; else apt-get install -y \
   aria2 qemu-system-x86 qemu-utils ovmf \
   mmdebstrap uidmap squashfs-tools \
   mtools dosfstools exfatprogs gdisk \
   grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed \
-  xorriso libarchive-tools python3-venv
+  xorriso libarchive-tools python3-venv; fi
 
 echo "== 2/5 Linger for $U (user services keep running without a login)"
 loginctl enable-linger "$U"
 
 echo "== 3/5 KVM access for $U (fast QEMU boot tests)"
-usermod -aG kvm "$U"
+[ $UPD = 1 ] && echo "   not needed here" || usermod -aG kvm "$U"
 
 echo "== 4/5 Mount points for the survival drive (by label, only when plugged in)"
 mkdir -p /mnt/SURVIVAL_DATA /mnt/SURVIVAL_OS
@@ -39,7 +42,7 @@ findmnt --verify --tab-file /etc/fstab >/dev/null && echo "   fstab verified OK.
 systemctl daemon-reload
 
 echo "== 5/5 Restarting $U's user manager so the kvm group applies to services"
-systemctl restart "user@$(id -u $U).service" || true
+[ $UPD = 1 ] && echo "   not needed here" || systemctl restart "user@$(id -u $U).service" || true
 
 echo
 echo "Done. Installed tool versions:"

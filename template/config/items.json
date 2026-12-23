@@ -239,6 +239,27 @@
    }
   },
   {
+   "id": "multilingual-e5-small",
+   "name": "multilingual-e5-small (search model: finds the right section for a question)",
+   "kind": "model",
+   "source": {
+    "url": "https://huggingface.co/TwinSunsLLC/multilingual-e5-small-gguf/resolve/b6cac9615d4ecce28d7f22539b7322d695fc2886/multilingual-e5-small-q8_0.gguf",
+    "version": "b6cac9615d",
+    "sha256": "e011debc1208e31bf7b6aebee2d9fc8bd2ca11694a77ed66ac9d0c9d0a877c93",
+    "size": 132439008,
+    "file": "multilingual-e5-small-q8_0.gguf"
+   },
+   "licence": "MIT",
+   "shareable": true,
+   "category": "model",
+   "role": "embedding",
+   "index": "none",
+   "update": {
+    "check_days": 30,
+    "min_age_days": 3650
+   }
+  },
+  {
    "id": "qwen3.5-0.8b",
    "name": "Qwen3.5 0.8B (tier 0, low memory)",
    "kind": "model",
@@ -1247,6 +1268,22 @@
    "update": {
     "check_days": 7,
     "min_age_days": 30
+   }
+  },
+  {
+   "id": "mkp-eknihy_cs",
+   "name": "E-knihy Městské knihovny v Praze",
+   "kind": "zim",
+   "source": {
+    "build": "tools/mkp-ebooks.py (harvest, fetch, licences, build) from the library's OAI-PMH e-book set"
+   },
+   "licence": "as each book's citation page says; kept only public-domain texts and Creative Commons editions (MKP: CC BY-NC-SA 3.0 CZ): not for sale",
+   "shareable": true,
+   "category": "books",
+   "index": "light",
+   "update": {
+    "check_days": 90,
+    "min_age_days": 0
    }
   },
   {

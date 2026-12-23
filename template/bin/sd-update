@@ -12,6 +12,7 @@
 Internal (run by the job worker):
   sd-update --data DIR install ID --version V --url U --sha256 HEX --size N [--min-age D]
   sd-update --data DIR rebuild-library
+  sd-update --data DIR register ID FILE --version V   put a collection built here (source "build") in place
 
 DIR defaults to DATA_DIR from config/sd.conf, overridden by ~/.config/survival-drive/local.conf.
 Nothing on the drive changes except through `install`, which downloads into staging/,
@@ -105,6 +106,10 @@ def kiwix_version(latest, book, flavour, version):
             "size": head_size(url), "file": fn}
 
 
+class BuiltHere(Exception):
+    """The item is made by a script here (e.g. tools/mkp-ebooks.py), not downloaded."""
+
+
 def resolve(item, version=None):
     src = item["source"]
     if "kiwix" in src:
@@ -113,6 +118,8 @@ def resolve(item, version=None):
             kiwix_version(latest, src["kiwix"], src.get("flavour", ""), version)
         r["sha256"] = http(r["sha256_url"]).decode().split()[0]
         return r
+    if "build" in src:
+        raise BuiltHere(f"built on this machine: {src['build']}")
     if "url" in src:
         return {"version": src["version"], "url": src["url"], "sha256": src["sha256"],
                 "size": src.get("size") or head_size(src["url"]),
@@ -261,12 +268,15 @@ def cmd_check(a):
             continue
         try:
             r = resolve(it)
+        except BuiltHere as e:
+            lines.append(f"| {iid} | {have['version']} | | | {e} |")
+            continue
         except Exception as e:
             lines.append(f"| {iid} | {have['version']} | ? | | check failed: {e} |")
             continue
         if r["version"] <= have["version"]:
             continue
-        inst = datetime.datetime.fromisoformat(have["installed"])
+        inst = datetime.datetime.fromisoformat(have.get("installed") or "2000-01-01T00:00:00+00:00")   # unknown: old enough
         held = inst + datetime.timedelta(days=have.get("min_age_days", 30))
         note = "ready" if held <= today else f"held until {held.date()} (min age)"
         delta = (r["size"] - have["size"]) / 1e9
@@ -335,18 +345,35 @@ def cmd_install(a):
         return rc
     # Catalogue sizes are approximate (Kiwix rounds them); record the real size of the
     # verified file so verify.sh compares against the truth.
-    real_size = os.path.getsize(os.path.join(a.data, sub, a.file))
     # a source that only publishes sha1 (Internet Archive): verified with that, stored as our own sha256
     sha = sha256(os.path.join(a.data, sub, a.file)) if a.sha256.startswith("sha1:") else a.sha256
+    return put_in_place(a, it, sub, a.file, a.version, a.url, sha)
+
+
+def cmd_register(a):
+    """A collection built here (items.json source "build"): move it from staging into place like an install."""
+    it = items()[a.id]
+    if "build" not in it["source"]:
+        print(f"{a.id} is downloaded, not built here; use install"); return 1
+    sub, name = subdir(it), os.path.basename(a.file)
+    dest = os.path.join(a.data, sub, name)
+    if os.path.realpath(a.file) != dest:
+        os.replace(a.file, dest)            # same drive: a rename
+    return put_in_place(a, it, sub, name, a.version, "build: " + it["source"]["build"], sha256(dest))
+
+
+def put_in_place(a, it, sub, file, version, url, sha):
+    """Manifest + library.xml for a file now in <data>/<sub>/<file>; removes the replaced version; queues indexes."""
+    real_size = os.path.getsize(os.path.join(a.data, sub, file))
     with FileLock(os.path.join(a.data, ".manifest.lock")):
         man = load_manifest(a.data)
         old = man["items"].get(a.id)
         man["items"][a.id] = {
-            "name": it["name"], "kind": it["kind"], "version": a.version,
-            "file": f"{sub}/{a.file}", "size": real_size, "sha256": sha, "source_url": a.url,
+            "name": it["name"], "kind": it["kind"], "version": version,
+            "file": f"{sub}/{file}", "size": real_size, "sha256": sha, "source_url": url,
             "licence": it.get("licence"), "shareable": it.get("shareable", False),
             "category": it.get("category"), "index": it.get("index", "none"),
-            "min_age_days": a.min_age, "installed": now()}
+            "min_age_days": getattr(a, "min_age", it.get("update", {}).get("min_age_days", 30)), "installed": now()}
         man["updated"] = now()
         if it["kind"] == "zim":
             rebuild_library(a.data, man)
@@ -356,11 +383,11 @@ def cmd_install(a):
             if os.path.exists(p):
                 os.remove(p)
                 print(f"removed old version {old['version']}: {old['file']}")
-    print(f"installed {a.id} {a.version}")
+    print(f"installed {a.id} {version}")
     if it["kind"] == "zim" and it.get("index") in ("light", "full"):
-        queue_index(a.id, f"{sub}/{a.file}", it["index"])
+        queue_index(a.id, f"{sub}/{file}", it["index"])
     if it["kind"] == "zim" and it.get("pdf"):
-        queue_pdf_index(a.id, f"{sub}/{a.file}", it["pdf"])
+        queue_pdf_index(a.id, f"{sub}/{file}", it["pdf"])
     return 0
 
 
@@ -410,12 +437,15 @@ def main():
         s.add_argument(k, required=True)
     s.add_argument("--size", type=int, required=True); s.add_argument("--min-age", type=int, default=30)
     sub.add_parser("rebuild-library"); sub.add_parser("index-missing")
+    s = sub.add_parser("register"); s.add_argument("id"); s.add_argument("file"); s.add_argument("--version", required=True)
     a = ap.parse_args()
     a.data = os.path.realpath(a.data)
     if a.cmd == "init":
         return cmd_init(a)
     if a.cmd == "install":
         return cmd_install(a)
+    if a.cmd == "register":
+        return cmd_register(a)
     if a.cmd == "index-missing":
         return cmd_index_missing(a)
     if a.cmd == "rebuild-library":

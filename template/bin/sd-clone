@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""sd-clone TARGET [--from DIR] [--shareable] [--profile P] [--dry-run] [--builder-from GIT_URL]
+
+Copy this survival drive's data side onto another drive (spec §8 clone.sh, §0.1b).
+TARGET is a folder: the mounted data partition of the new drive (exFAT, label SURVIVAL), or any
+folder for a test. Nothing is partitioned or formatted here and no sudo is needed; preparing an
+empty drive (partitions, boot code, live OS) is setup-drive's job.
+
+  --shareable   a copy to give away: leaves out items whose licence doesn't allow passing them on,
+                every own/ and private/ folder, the user's house and car manuals, and their indexes
+  --profile P   only the items of profile P (config/profiles/P.json, with its includes)
+  --dry-run     show what would be copied and the space needed; write nothing
+  --builder-from GIT_URL
+                put the published tool set (git main, already checked for personal data) in builder/,
+                so the copy can make further copies and keep itself updated on a new machine.
+                Without it, builder/ is copied from the source drive if it has one.
+
+Files are copied as files, not disk blocks, so the target may be smaller or larger than the
+source. Every content file is checked against the manifest checksum while it is copied, written
+as NAME.part and renamed when complete. Run it again to resume or to bring an older copy up to
+date: files already there with the right size and checksum are skipped. Copied by an older run
+and no longer wanted (an item replaced by a newer version): removed from the target, which this
+tool only does in a folder it made itself (marker with "clone_of").
+
+Exit 0 = done, 1 = problems (listed), 2 = refused (nothing written), 75 = source drive missing.
+"""
+import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sdlib import MARKER, PAUSE, REPO, conf, marker, now, program, write_json  # noqa: E402
+
+SKIP_TOP = {"staging", ".manifest.lock", MARKER, "manifest.json", "builder"}
+PRIVATE_DIRS = {"own", "private"}
+PRIVATE_SUBTREES = ("manuals/home", "manuals/cars", "manuals/equipment.json")   # the user's own house and cars
+STATE = ".clone-state.json"     # in TARGET: files already copied and verified (path -> [size, mtime])
+
+
+def slash_rel(p, base):
+    """Relative path with "/" on every system (the manifest's and the state file's form)."""
+    return os.path.relpath(p, base).replace(os.sep, "/")
+
+
+def inside(a, b):
+    """a is b or a folder inside b (case-insensitive on Windows)."""
+    a, b = os.path.normcase(a), os.path.normcase(b)
+    return a == b or a.startswith(b.rstrip(os.sep) + os.sep)
+
+
+def gb(n):
+    return f"{n / 1e9:.1f} GB"
+
+
+def profile_ids(name, seen=None):
+    seen = seen or set()
+    if name in seen:
+        return set()
+    seen.add(name)
+    p = json.load(open(os.path.join(REPO, "config", "profiles", f"{name}.json")))
+    ids = {i["id"] if isinstance(i, dict) else i for i in p.get("items", [])}
+    for inc in p.get("includes", []):
+        ids |= profile_ids(inc, seen)
+    return ids - set(p.get("exclude", []))
+
+
+def private_path(rel):
+    parts = rel.split("/")
+    return any(x in PRIVATE_DIRS for x in parts[:-1]) or any(rel == s or rel.startswith(s + "/") for s in PRIVATE_SUBTREES)
+
+
+def walk(src, rel):
+    """Files under src/rel as relative paths."""
+    top = os.path.join(src, rel)
+    if os.path.isfile(top):
+        yield rel
+        return
+    for d, dirs, files in os.walk(top):
+        dirs.sort()
+        for f in sorted(files):
+            if not f.endswith((".part", ".tmp")):
+                yield slash_rel(os.path.join(d, f), src)
+
+
+def filter_topics(obj, drop):
+    """topics.json without the items the copy leaves out."""
+    if isinstance(obj, dict):
+        return {k: filter_topics(v, drop) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [filter_topics(v, drop) for v in obj if not (isinstance(v, str) and v in drop)]
+    return obj
+
+
+def plan(a, src, man):
+    """(items kept, items left out with reason, files to copy as [(rel, item id or None)])."""
+    items, left = {}, {}
+    want = profile_ids(a.profile) if a.profile else None
+    for iid, v in man["items"].items():
+        if want is not None and iid not in want:
+            continue                                      # not in the profile: not listed as left out
+        if a.shareable and not v.get("shareable"):
+            left[iid] = f"licence: {v.get('licence', '?')}"
+            continue
+        if a.shareable and private_path(v["file"]):
+            left[iid] = "the user's own copy"
+            continue
+        items[iid] = v
+    files = [(v["file"], iid) for iid, v in sorted(items.items())]
+    kept_stems = {os.path.splitext(os.path.basename(v["file"]))[0] for v in items.values()}
+    all_stems = {os.path.splitext(os.path.basename(v["file"]))[0] for v in man["items"].values()}
+    for top in sorted(os.listdir(src)):
+        if top in SKIP_TOP or top in ("zim", "models") or top.startswith("."):
+            continue
+        for rel in walk(src, top):
+            if rel == "index/topics.json":
+                continue                                  # written filtered at the end
+            if rel.startswith("index/"):
+                stem = rel.split("/")[1].rsplit(".", 1)[0]
+                if stem in all_stems and stem not in kept_stems:
+                    continue                              # index of an item left out
+            if a.shareable and private_path(rel):
+                continue
+            files.append((rel, None))
+    return items, left, files
+
+
+def builder_files(a, src, tmp):
+    """(root folder to copy builder/ from, its files) or (None, [])."""
+    if a.builder_from:
+        d = os.path.join(tmp, "builder")
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", "main", a.builder_from, d], check=True)
+        shutil.rmtree(os.path.join(d, ".git"))
+        info = {"from": "published tool set (git main)", "when": now()}
+        json.dump(info, open(os.path.join(d, "BUILDER.json"), "w"), indent=1)
+        return d, list(walk(d, "."))
+    if os.path.isdir(os.path.join(src, "builder")):
+        return src, list(walk(src, "builder"))
+    return None, []
+
+
+def same(t, s, st, dst):
+    """Copied and checked by an earlier run, and the source hasn't changed since."""
+    return os.path.exists(t) and os.path.getsize(t) == os.path.getsize(s) and \
+        st.get(slash_rel(t, dst)) == [os.path.getsize(s), int(os.path.getmtime(s))]
+
+
+def copy(s, t, want_sha=None):
+    """Copy s to t via t.part, hashing as it goes. None if fine, else the problem."""
+    os.makedirs(os.path.dirname(t), exist_ok=True)
+    algo = "sha1" if (want_sha or "").startswith("sha1:") else "sha256"
+    h = hashlib.new(algo)
+    part = t + ".part"
+    with open(s, "rb") as fi, open(part, "wb") as fo:
+        for b in iter(lambda: fi.read(1 << 22), b""):
+            h.update(b)
+            fo.write(b)
+        fo.flush()
+        os.fsync(fo.fileno())
+    if want_sha and h.hexdigest() != want_sha.removeprefix("sha1:"):
+        os.remove(part)
+        return "checksum differs from the manifest: the SOURCE file is damaged (run sd-verify there)"
+    os.replace(part, t)
+    os.utime(t, (time.time(), os.path.getmtime(s)))
+    return None
+
+
+def estimate(src, dst, shareable=False, profile=None):
+    """Sizes for the menu: {items, left (id -> why), total, need (bytes still to copy)}. Reads sizes only."""
+    man = json.load(open(os.path.join(src, "manifest.json")))
+    items, left, files = plan(argparse.Namespace(shareable=shareable, profile=profile), src, man)
+    stp = os.path.join(dst, STATE)
+    st = json.load(open(stp)) if os.path.exists(stp) else {}
+    sizes = [(os.path.getsize(os.path.join(src, r)), same(os.path.join(dst, r), os.path.join(src, r), st, dst))
+             for r, _ in files if os.path.exists(os.path.join(src, r))]
+    return {"items": len(items), "left": left, "total": sum(s for s, _ in sizes),
+            "need": sum(s for s, done in sizes if not done)}
+
+
+SYSTEM_NAMES = {"System Volume Information", "$RECYCLE.BIN", ".Trash-1000", "lost+found", ".fseventsd", ".Spotlight-V100"}
+OURS = {"zim", "models", "index", "maps", "manuals", "books", "quickcards", "builder", "bin", "start.sh", "start.bat",
+        "start.command", "START-HERE.txt", "manifest.json", MARKER, STATE}
+
+
+def refuse(src, dst, alongside=False):
+    """None if copying src -> dst is allowed, else the reason (nothing written)."""
+    if not marker(src):
+        return f"source drive not available at {src}"
+    if not os.path.isdir(dst):
+        return f"REFUSED: {dst} is not a folder. Mount the new drive's data partition and give its folder."
+    if inside(dst, src) or inside(src, dst):
+        return f"REFUSED: the target {dst} is the source drive or inside it"
+    tm = marker(dst)
+    if tm and tm.get("clone_of"):
+        return None                                       # an earlier copy: resume / bring up to date
+    if tm:
+        return f"REFUSED: {dst} is another survival drive (not a copy); nothing was written"
+    rest = [n for n in os.listdir(dst) if n not in SYSTEM_NAMES]
+    clash = sorted(set(rest) & OURS)
+    if clash:
+        return f"REFUSED: {dst} already has {', '.join(clash)} from something else; nothing was written"
+    if rest and not alongside:
+        return (f"REFUSED: {dst} is not empty ({', '.join(sorted(rest)[:5])}). Give an empty drive or folder, "
+                "or --alongside to copy next to those files without touching them; nothing was written.")
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("target")
+    ap.add_argument("--from", dest="src", default=conf().get("DATA_DIR", "/mnt/SURVIVAL_DATA"))
+    ap.add_argument("--shareable", action="store_true")
+    ap.add_argument("--profile")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--builder-from")
+    ap.add_argument("--alongside", action="store_true",
+                    help="the target already holds other files (a new drive's own tools, photos): keep them, never touch them")
+    a = ap.parse_args()
+    src, dst = os.path.realpath(a.src), os.path.realpath(a.target)
+    why = refuse(src, dst, a.alongside)
+    if why:
+        print(why)
+        return PAUSE if why.startswith("source") else 2
+
+    man = json.load(open(os.path.join(src, "manifest.json")))
+    sm = marker(src)
+    items, left, files = plan(a, src, man)
+    tmp = tempfile.mkdtemp(prefix="sd-clone-")
+    try:
+        broot, bfiles = builder_files(a, src, tmp)
+        stp = os.path.join(dst, STATE)
+        st = json.load(open(stp)) if os.path.exists(stp) else {}
+        todo = [(os.path.join(src, r), os.path.join(dst, r), iid) for r, iid in files]
+        todo += [(os.path.join(broot, r), os.path.normpath(os.path.join(dst, "builder", r)) if broot != src
+                  else os.path.join(dst, r), None) for r in bfiles]
+        total = sum(os.path.getsize(s) for s, _, _ in todo)
+        need = sum(os.path.getsize(s) for s, t, _ in todo if not same(t, s, st, dst))
+        free = shutil.disk_usage(dst).free
+        reserve = float((sm or {}).get("reserve_gb", 150)) * 1e9
+
+        print(f"source  {src} ({(sm or {}).get('label', '?')}, profile {(sm or {}).get('profile', '?')})")
+        print(f"target  {dst}: {gb(free)} free")
+        print(f"copy    {len(items)} items + {len(todo) - len(items)} other files (indexes, maps, manuals, cards"
+              f"{', builder' if bfiles else ''}): {gb(total)}, of which {gb(need)} still to copy")
+        if left:
+            print(f"left out ({len(left)}):")
+            for iid, why in sorted(left.items()):
+                print(f"   {iid}: {why}")
+        if a.shareable:
+            print("left out: every own/ and private/ folder, manuals/home, manuals/cars (the user's own)")
+        if not bfiles:
+            print("note: no builder/ (tools) on the source; give --builder-from so the copy can update itself")
+        if need > free:
+            print(f"REFUSED: not enough space: need {gb(need)}, have {gb(free)}. Try a smaller --profile (lite is ~25 GB) or a bigger drive.")
+            return 2
+        if free - need < reserve:
+            print(f"note: after copying only {gb(free - need)} stays free (updates want {gb(reserve)}); fine for a read-only copy")
+        if a.dry_run:
+            print("dry run: nothing written")
+            return 0
+
+        if not marker(dst):
+            write_json(os.path.join(dst, MARKER), {"label": "SURVIVAL", "reserve_gb": (sm or {}).get("reserve_gb", 150.0),
+                                                   "created": now(), "profile": a.profile or (sm or {}).get("profile"),
+                                                   "clone_of": (sm or {}).get("created"), "shareable": a.shareable})
+        bad, done, t0, last = [], 0, time.time(), 0
+        for s, t, iid in todo:
+            size = os.path.getsize(s)
+            if not same(t, s, st, dst):
+                why = copy(s, t, items[iid]["sha256"] if iid else None)
+                if why:
+                    bad.append(f"{slash_rel(t, dst)}: {why}")
+                    if iid:                               # not on the copy: kept out of its manifest and library
+                        items.pop(iid, None); left[iid] = "damaged on the source drive"
+                else:
+                    st[slash_rel(t, dst)] = [size, int(os.path.getmtime(s))]
+                    if time.time() - last > 60 or size > 1e9:
+                        write_json(stp, st); last = time.time()
+                done += size
+                el = time.time() - t0
+                print(f"  {gb(done)} / {gb(need)} copied, {done / max(el, 1) / 1e6:.0f} MB/s  {slash_rel(t, dst)}", flush=True)
+        write_json(stp, st)
+
+        # leftovers from an older run (replaced versions): only in a folder this tool made
+        norm = lambda p: os.path.normcase(os.path.normpath(p))   # "E:\\zim/a.zim" and "E:\\zim\\a.zim" are one file
+        keep = {norm(t) for _, t, _ in todo} | {norm(os.path.join(dst, n)) for n in
+                                                (MARKER, STATE, "manifest.json", "index/topics.json")}
+        lib = norm(os.path.join(dst, "zim", "library.xml"))
+        for top in sorted(OURS - {MARKER, STATE, "manifest.json"}):   # only our own folders, never the user's files
+            for d, dirs, fs in os.walk(os.path.join(dst, top)):
+                for f in fs:
+                    p = os.path.join(d, f)
+                    if norm(p) not in keep and not norm(p).startswith(lib):
+                        os.remove(p); print(f"  removed old {slash_rel(p, dst)}")
+
+        # the copy's own records: manifest, library, topics
+        tp = os.path.join(src, "index", "topics.json")
+        if os.path.exists(tp):
+            drop = set(man["items"]) - set(items)
+            os.makedirs(os.path.join(dst, "index"), exist_ok=True)
+            write_json(os.path.join(dst, "index", "topics.json"), filter_topics(json.load(open(tp)), drop))
+        cm = dict(man, items=items, updated=now(),
+                  clone={"of": (sm or {}).get("created"), "when": now(), "shareable": a.shareable, "profile": a.profile,
+                         "left_out": sorted(left)})
+        write_json(os.path.join(dst, "manifest.json"), cm)
+        zims = sorted(os.path.basename(v["file"]) for v in items.values() if v["kind"] == "zim")
+        zd = os.path.join(dst, "zim")
+        os.makedirs(zd, exist_ok=True)
+        tmpx = os.path.join(zd, "library.xml.tmp")
+        if os.path.exists(tmpx):
+            os.remove(tmpx)
+        km = program(src, "kiwix", "kiwix-manage")
+        if zims and not km:
+            print("PROBLEM no kiwix-manage (vendor/kiwix or the drive's bin/): zim/library.xml not written")
+            return 1
+        if zims:
+            subprocess.run([km, "library.xml.tmp", "add", *zims], cwd=zd, check=True, stdout=subprocess.DEVNULL)
+        else:
+            open(tmpx, "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<library version="20110515"/>\n')
+        os.replace(tmpx, os.path.join(zd, "library.xml"))
+
+        print(f"done: {len(items)} items, {gb(total)} on the copy, {len(bad)} problem(s) in {(time.time() - t0) / 60:.0f} min")
+        for b in bad:
+            print("PROBLEM", b)
+        print(f"check it: bin/sd-verify --data {dst}")
+        return 1 if bad else 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

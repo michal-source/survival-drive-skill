@@ -1,0 +1,123 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Survival Drive — disk</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f;background:#fafaf7}
+h1{font-size:1.4rem;margin:0 0 .3rem} h2{font-size:1.2rem;margin:0 0 .4rem} .sub{color:#555;margin:0 0 1.2rem}
+.nav{margin:0 0 1rem;font-size:.95rem} .muted{color:#666;font-size:.9rem} .warn{color:#8a1c1c}
+.box{background:#fff;border:1px solid #ddd;border-radius:10px;padding:1rem 1.2rem;margin:0 0 1.2rem}
+button{font:inherit;padding:.55rem 1rem;border:0;border-radius:8px;background:#2d5a27;color:#fff;cursor:pointer;margin:.3rem .3rem .3rem 0}
+button.light{background:#e7e7e2;color:#1d1d1f} button.red{background:#b3261e} button:disabled{background:#bbb;cursor:default}
+label.pick{display:block;border:1px solid #ccc;border-radius:8px;padding:.55rem .8rem;margin:.4rem 0;cursor:pointer}
+label.pick:has(input:checked){border-color:#2d5a27;background:#f0f6ee} label.pick.off{opacity:.55;cursor:default}
+.bar{height:14px;background:#e7e7e2;border-radius:7px;overflow:hidden;margin:.5rem 0} .bar div{height:100%;background:#2d5a27;width:0}
+pre{background:#f3f3ef;border-radius:8px;padding:.6rem;font-size:.8rem;white-space:pre-wrap;max-height:16rem;overflow:auto}
+.ok{color:#2d5a27;font-weight:600} table{border-collapse:collapse} td{padding:.2rem .6rem .2rem 0}
+</style></head><body>
+<p class="nav"><a href="/">← Menu</a></p>
+<h1 id="title"></h1>
+<p class="sub" id="lead"></p>
+
+<div class="box" id="job" hidden></div>
+
+<div class="box" id="copybox"><h2>Kam kopírovat / Where to</h2>
+<div id="drives"><p class="muted">Načítám… / loading…</p></div>
+<div id="opts"></div></div>
+
+<div class="box" id="updbox"><h2>Tento počítač / This computer</h2><div id="upd"></div></div>
+
+<div class="box" id="updates" hidden><h2>Aktualizace ke schválení / Updates to approve</h2><div id="updl"></div></div>
+
+<script>
+const TOKEN=TOKENVAL, MODE=MODEVAL; let S=null, pick=null;
+const T={copy:['Zkopírovat tento disk / Copy this drive','Připojte druhý disk, vyberte ho a zvolte, co na něj zkopírovat. / Plug in a second drive, pick it and choose what to copy.'],
+ updates:['Aktualizovat disk / Update the drive','Nové verze sbírek se stahují až po vašem schválení. / New versions are downloaded only after you approve them.'],
+ updater:['Vytvořit aktualizační počítač / Set up an updating computer','Jeden počítač s internetem disk hlídá: najde nové verze a po vašem schválení je stáhne. / One computer with internet checks for new versions and downloads them after you approve.']}[MODE];
+document.title='Survival Drive — '+T[0]; document.getElementById('title').textContent=T[0]; document.getElementById('lead').textContent=T[1];
+document.getElementById('copybox').hidden=MODE!=='copy'; document.getElementById('updbox').hidden=MODE!=='updater';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gb=b=>b<1e9?Math.max(1,Math.round(b/1e6))+' MB':(b/1e9).toFixed(b<1e10?1:0)+' GB';
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-SD-Token':TOKEN},body:JSON.stringify(body||{})});
+ const d=await r.json();if(d.error)alert(d.error);await load();return d}
+
+async function load(){S=await(await fetch('/api/drive/state')).json();drawJob();drawDrives();drawUpd()}
+
+function drawDrives(){
+ const busy=S.job.state==='running'; let h='';
+ h+='<p class="muted">Tento disk / this drive: '+esc(S.src.label)+', '+S.src.items+' sbírek / collections, '+gb(S.src.used)+'.</p>';
+ if(!S.drives.length&&!S.closed.length) h+='<p><b>Připojte nový disk (USB)</b> a klikněte na <i>Obnovit</i>. Disk má být prázdný nebo už dřív zkopírovaný.<br><span class="muted">Plug in an empty USB drive and press Refresh.</span></p>';
+ S.closed.forEach(c=>{h+='<p>Disk <b>'+esc(c.label||c.dev)+'</b> ('+gb(c.size)+') je připojený, ale zavřený. / plugged in but not opened. <button class="light" '+(busy?'disabled':'')+' onclick="post(\'/api/drive/open\',{dev:\''+esc(c.dev)+'\'})">Otevřít / Open</button></p>'});
+ S.drives.forEach((d,i)=>{const off=!!d.refused;
+  h+='<label class="pick'+(off?' off':'')+'"><input type="radio" name="drv" value="'+i+'" '+(off||busy?'disabled':'')+(pick===d.path?' checked':'')+' onchange="choose('+i+')"> <b>'+esc(d.label)+'</b> — '+gb(d.size||0)+', volno / free '+gb(d.free||0)+' ('+esc(d.fs)+')'
+   +(d.copy?' · <span class="ok">už je to kopie, doplní se jen změny / an earlier copy: only changes are copied</span>':'')
+   +(!off&&!d.copy&&d.files?' · na disku už jsou jiné soubory ('+d.files+'), zůstanou netknuté / its own files stay untouched':'')
+   +(off?'<br><span class="warn">'+esc(d.refused)+'</span>':'')+'</label>'});
+ h+='<button class="light" onclick="load()">Obnovit / Refresh</button>';
+ $('drives').innerHTML=h; if(!pick)$('opts').innerHTML='';}
+
+async function choose(i){const d=S.drives[i];pick=d.path;$('opts').innerHTML='<p class="muted">Počítám velikosti… / working out sizes…</p>';
+ const o=await(await fetch('/api/drive/options?target='+encodeURIComponent(d.path))).json();
+ if(o.error){$('opts').innerHTML='<p class="warn">'+esc(o.error)+'</p>';return}
+ let h='';
+ [[false,'Pro mě: všechno, včetně vašich vlastních manuálů a knih / For me: everything, including your own manuals and books'],
+  [true,'Pro někoho jiného: jen to, co se smí šířit / For someone else: only what may be passed on']].forEach(([sh,title])=>{
+  h+='<h3 style="font-size:1rem;margin:.8rem 0 .2rem">'+title+'</h3>';
+  o.options.filter(x=>x.shareable===sh).forEach(x=>{const id=(sh?'s':'p')+'-'+(x.profile||'all');
+   h+='<label class="pick'+(x.fits?'':' off')+'"><input type="radio" name="opt" value="'+id+'" '+(x.fits?'':'disabled')+' data-sh="'+sh+'" data-prof="'+(x.profile||'')+'" data-need="'+x.need+'" data-name="'+esc(x.name)+'"> <b>'+esc(x.name)+'</b>: '+gb(x.total)+', '+x.items+' sbírek / collections'
+    +(x.need<x.total?' (chybí jen / still to copy '+gb(x.need)+')':'')+'<br><span class="muted">'+esc(x.about)+'</span>'
+    +(x.fits?'':'<br><span class="warn">Nevejde se: volno je jen '+gb(o.free)+'. / Does not fit.</span>')
+    +(sh&&x.left.length?'<br><span class="muted">Vynechá se (licence nedovoluje šířit) / left out: '+x.left.map(esc).join(', ')+'</span>':'')+'</label>'})});
+ h+='<button onclick="go()">Kopírovat / Copy</button><p class="muted">Kopírování trvá dlouho (asi 1 hodina na 300 GB). Můžete ho přerušit; příště naváže, kde skončilo. Každý soubor se při kopírování zkontroluje.<br>Copying takes long (about 1 hour per 300 GB); stop any time, it resumes. Every file is checked.</p>'
+  +'<p class="muted">Kopie se spouští stejně jako tento disk: start.bat (Windows), start.command (Mac), start.sh (Linux); návod je v START-HERE.txt. Spuštění počítače přímo z kopie zatím hotové není. / The copy starts like this drive (start.bat, start.command, start.sh; see START-HERE.txt). Booting a computer from the copy is not ready yet.</p>';
+ $('opts').innerHTML=h}
+
+function go(){const r=document.querySelector('input[name=opt]:checked');if(!r){alert('Vyberte, co kopírovat. / Choose what to copy.');return}
+ const d=S.drives.find(x=>x.path===pick);
+ if(!confirm('Zkopírovat „'+r.dataset.name+'“ ('+gb(+r.dataset.need)+') na disk '+d.label+'?\n\nSoubory, které na disku už jsou, zůstanou. Nic se nemaže.\nCopy to '+d.label+'? Files already there stay; nothing is deleted.'))return;
+ post('/api/drive/copy',{target:pick,shareable:r.dataset.sh==='true',profile:r.dataset.prof||null})}
+
+function drawJob(){const j=S.job,el=$('job');const KIND={copy:['copy'],updater:['updater'],updates:['check','approve']}[MODE];
+ if(!j||j.state==='none'||!KIND.includes(j.kind)){el.hidden=true;return}el.hidden=false;
+ const st={running:'Běží / running',done:'<span class="ok">Hotovo / done</span>',failed:'<span class="warn">Nepovedlo se / failed</span>',stopped:'Přerušeno / stopped'}[j.state]||j.state;
+ let h='<h2>'+esc(j.title)+'</h2><p>'+st+(j.step&&j.state==='running'?' — '+esc(j.step):'')+'</p>';
+ if(j.progress){const p=j.progress,pc=p.need_gb?Math.min(100,100*p.done_gb/p.need_gb):100;
+  h+='<div class="bar"><div style="width:'+pc.toFixed(1)+'%"></div></div><p class="muted">'+p.done_gb.toFixed(1)+' / '+p.need_gb.toFixed(1)+' GB, '+p.mb_s+' MB/s'+(j.state==='running'&&p.eta_min!=null?', zbývá asi / about '+p.eta_min+' min left':'')+'</p>'}
+ const fail=(j.log||[]).filter(l=>l.startsWith('FAIL ')||l.startsWith('REFUSED')||l.startsWith('PROBLEM')).map(l=>l.replace(/^FAIL /,''));
+ if(fail.length&&j.state!=='running')h+='<p class="warn">'+fail.map(esc).join('<br>')+'</p>';
+ const done=(j.log||[]).filter(l=>l.startsWith('DONE ')).map(l=>l.slice(5));if(done.length)h+='<p class="ok">'+esc(done[0])+'</p>';
+ if(j.kind==='copy'&&j.state==='done')h+='<p class="ok">Kopie je hotová a zkontrolovaná. / The copy is complete and checked.</p><button onclick="post(\'/api/drive/eject\',{path:\''+esc(j.target)+'\'})">Vysunout disk / Eject the drive</button>';
+ if(j.state==='running')h+='<button class="red" onclick="if(confirm(\'Přerušit? Příště se naváže. / Stop? It resumes next time.\'))post(\'/api/drive/stop\')">Přerušit / Stop</button>';
+ else h+='<button class="light" onclick="post(\'/api/drive/clear\')">Zavřít / Close</button>';
+ h+='<details><summary class="muted">Podrobnosti / details</summary><pre>'+(j.log||[]).map(esc).join('\n')+'</pre></details>';
+ el.innerHTML=h}
+
+function drawUpd(){const u=S.updater,busy=S.job.state==='running';let h='';
+ if(u.this_is_updater){h+='<p class="ok">Tento počítač už je aktualizační počítač. / This computer already is the updating computer.</p><p class="muted">Kontroluje nové verze každý týden; stáhne je až po vašem schválení v <a href="/updates">Aktualizovat disk</a>. / It checks weekly; approve downloads under Update the drive.</p>'
+  +'<p class="muted">Chcete aktualizovat z jiného počítače? Spusťte disk na něm a tam zvolte <i>Vytvořit aktualizační počítač</i>. / To move this job to another computer, start the drive there and choose this option there.</p>'}
+ else{
+  if(u.drive_updater&&u.drive_updater.host)h+='<p>Disk teď aktualizuje počítač <b>'+esc(u.drive_updater.host)+'</b> (od / since '+esc((u.drive_updater.since||'').slice(0,10))+'). Disk smí aktualizovat jen jeden počítač. / Only one computer may update a drive.</p>';
+  else h+='<p>Disk zatím žádný počítač neaktualizuje. / No computer updates this drive yet.</p>';
+  if(u.live)h+='<p class="warn">Teď běží živý systém z disku, který po restartu vše zapomene. Aktualizační počítač musí mít nainstalované Ubuntu. / This is the live system: the updating computer needs an installed Ubuntu.</p>';
+  else if(!u.has_apt)h+='<p class="warn">Tento počítač nemá Ubuntu ani Debian. / This computer has no Ubuntu or Debian.</p>';
+  else{h+='<p class="muted">Co je potřeba: Ubuntu, internet, 10 GB volného místa a heslo k tomuto počítači (zeptá se jednou). Potom tento počítač sám hlídá nové verze; nic nestáhne bez vašeho schválení.<br>Needs Ubuntu, internet, 10 GB free and this computer\'s password (asked once).</p>';
+   const take=u.drive_updater&&u.drive_updater.host&&u.drive_updater.id!==u.me.id;
+   h+='<button '+(busy?'disabled':'')+' onclick="setup('+(take?'true':'false')+')">'+(take?'Převzít aktualizace na tento počítač / Take over on this computer':'Vytvořit z tohoto počítače aktualizační počítač / Make this the updating computer')+'</button>'}}
+ $('upd').innerHTML=h;
+ const P=S.pending;$('updates').hidden=MODE!=='updates';
+ if(!u.this_is_updater){const who=u.drive_updater&&u.drive_updater.host;
+  $('updl').innerHTML=who?'<p>Disk aktualizuje počítač <b>'+esc(who)+'</b>. Aktualizace zkontrolujte a schvalte tam (spusťte na něm disk a zvolte <i>Aktualizovat disk</i>). / Updates are checked and approved on '+esc(who)+'.</p>'
+   :'<p>Disk zatím žádný počítač neaktualizuje. Nejdřív zvolte v menu <a href="/updater">4. Vytvořit aktualizační počítač</a>. / No updating computer yet: set one up first.</p>';return}
+ let g='<p class="muted">Poslední kontrola / last check: '+esc((P&&P.checked||'nikdy / never').slice(0,16).replace('T',' '))+'</p>';
+ if(P&&P.items.length){g+='<table>';P.items.forEach(x=>{g+='<tr><td><label><input type="checkbox" class="upd" value="'+esc(x.id)+'" '+(x.ready?'checked':'disabled')+'> '+esc(x.id)+'</label></td><td>'+esc(x.from)+' → '+esc(x.to)+'</td><td>'+gb(x.size)+'</td><td class="muted">'+(x.ready?'připraveno / ready':'čeká do / held until '+esc(x.held_until))+'</td></tr>'});
+  g+='</table><button '+(busy?'disabled':'')+' onclick="approve()">Schválit vybrané / Approve selected</button>'}
+ else if(P)g+='<p>Vše je aktuální. / Everything is up to date.</p>';
+ g+='<button class="light" '+(busy?'disabled':'')+' onclick="post(\'/api/drive/check\')">Zkontrolovat teď / Check now</button>';
+ $('updl').innerHTML=g}
+
+function setup(take){if(!confirm((take?'Převzít aktualizace disku na tento počítač? Ten druhý počítač pak disk aktualizovat nemá.\n\n':'')+'Nastavit tento počítač? Stáhne asi 300 MB programů a jednou se zeptá na heslo k počítači.\nSet up this computer? About 300 MB download; asks for the password once.'))return;
+ post('/api/drive/updater',{take_over:take})}
+function approve(){const ids=[...document.querySelectorAll('input.upd:checked')].map(x=>x.value);if(!ids.length)return;
+ if(confirm('Stáhnout a nainstalovat: '+ids.join(', ')+'?\nDownload and install these?'))post('/api/drive/approve',{ids})}
+
+load(); setInterval(()=>{if(S&&S.job.state==='running')load()},4000);
+</script></body></html>

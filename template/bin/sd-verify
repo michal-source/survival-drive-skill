@@ -9,14 +9,14 @@ Exit 0 = all OK, 1 = problems found, 75 = drive not available.
 """
 import argparse, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sdlib import PAUSE, conf, mount_of, marker, sha256  # noqa: E402
+from sdlib import PAUSE, conf, marker, sha256  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--data", default=conf().get("DATA_DIR", "/mnt/SURVIVAL_DATA"))
 ap.add_argument("--quick", action="store_true")
 a = ap.parse_args()
 data = os.path.realpath(a.data)
-if not mount_of(data) or not marker(data):
+if not marker(data):          # an unmounted mount point has no marker; a copy in a plain folder does
     print(f"drive not available at {data}")
     sys.exit(PAUSE)
 man = json.load(open(os.path.join(data, "manifest.json")))
@@ -43,6 +43,7 @@ if not os.path.exists(lib):
 print(f"{'quick' if a.quick else 'full'} verify: {len(man['items'])} items, {bad} problem(s)")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sdlib import STATE, now, write_json  # noqa: E402
-write_json(os.path.join(STATE, "verify.json"), {"when": now(), "mode": "quick" if a.quick else "full",
+if data == os.path.realpath(conf().get("DATA_DIR", "/mnt/SURVIVAL_DATA")):   # a copy elsewhere is not this drive
+  write_json(os.path.join(STATE, "verify.json"), {"when": now(), "mode": "quick" if a.quick else "full",
                                                 "items": len(man["items"]), "problems": bad})
 sys.exit(1 if bad else 0)
