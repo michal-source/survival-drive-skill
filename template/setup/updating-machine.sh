@@ -46,7 +46,21 @@ else
   fail "Chybí pkexec. Spusťte v terminálu: sudo bash $R/setup/m0-root-setup.sh --updater a pak tento krok znovu. / Run that in a terminal, then retry."
 fi
 
-echo "STEP 4/6 Stahuji programy (asi 300 MB) / Downloading the programs (about 300 MB)"
+echo "STEP 4/6 Připravuji programy / Getting the programs ready"
+# The drive carries the same pinned builds (bin/linux-x86_64, models/multilingual-e5-small): take them from
+# there; m0-user-setup then downloads only what is missing (Python packages, or all of it from an old drive).
+B=$DATA/bin/linux-x86_64; . "$R/config/sd.conf"
+for p in llama kiwix; do
+  if [ -d "$B/$p" ] && [ ! -e "$R/vendor/$p" ]; then
+    mkdir -p "$R/vendor" && cp -R "$B/$p" "$R/vendor/" && chmod -R u+x "$R/vendor/$p" && echo "   $p: z disku / from the drive"
+  fi
+done
+E=$(ls "$DATA"/models/multilingual-e5-small*.gguf 2>/dev/null | head -1)
+if [ -n "$E" ] && [ ! -s "$TEST_DIR/models/e5.gguf" ]; then
+  mkdir -p "$TEST_DIR/models" && cp "$E" "$TEST_DIR/models/e5.part" &&
+    echo "$EMB_SHA256  $TEST_DIR/models/e5.part" | sha256sum -c --quiet && mv "$TEST_DIR/models/e5.part" "$TEST_DIR/models/e5.gguf" &&
+    echo "   e5: z disku / from the drive"
+fi
 bash "$R/setup/m0-user-setup.sh" || fail "Stažení programů selhalo, zkuste to znovu. / Download failed, try again."
 
 echo "STEP 5/6 Zapisuji na disk, že ho aktualizuje tento počítač / Writing this computer onto the drive as its updater"

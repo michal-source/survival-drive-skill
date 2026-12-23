@@ -7,13 +7,14 @@ A small AI librarian runs from the same disk. You ask a question, it finds the r
 ![A health question, answered with the article's own text](images/librarian.png)
 *Article text in the picture: Wikipedia contributors, CC BY-SA.*
 
-**Jump to:** [What you get](#what-you-get) · [How it works](#how-it-works) · [What's in the library](#whats-in-the-library) ·
-[Updating](#updating) · [Getting started](#getting-started) · [Known gaps](#known-gaps) · [Similar projects](#similar-projects)
+**Jump to:** [What you get](#what-you-get) · [Using the drive](#using-the-drive) · [How it works](#how-it-works) ·
+[What's in the library](#whats-in-the-library) · [Updating](#updating) · [Copies](#copies) · [Getting started](#getting-started) ·
+[Known gaps](#known-gaps) · [Similar projects](#similar-projects)
 
 This repo is a [Claude Code](https://claude.com/claude-code) skill: Claude guides you through building your own drive.
 It contains the tools and the list of sources, not the content. You download that yourself, straight from the publishers.
 
-> **Work in progress.** Labels below: ✅ works · 🧪 works in a virtual machine, not yet tried on real hardware · 🚧 planned, not built.
+> **Work in progress.** Labels below: ✅ works · 🧪 works in a test (virtual machine, or Wine for Windows), not yet tried on real hardware · 🚧 planned, not built.
 >
 > **Not medical advice.** See [Health questions](#health-questions).
 
@@ -21,20 +22,41 @@ It contains the tools and the list of sources, not the content. You download tha
 
 | | Feature | Status |
 |---|---|---|
+| 🧭 | **One start menu:** find information, update the drive, copy the drive, set up an updating computer | ✅ |
 | 📚 | Offline library with word search, readable on any computer with the free [Kiwix](https://kiwix.org) app | ✅ |
 | 🔎 | Ask in your own words, in Czech or English; every result links to its source | ✅ |
 | 🚑 | **Emergency quick cards** for CPR, severe bleeding, heart attack, choking and stroke, shown at once, before any search | ✅ |
 | 🖥️ | **Run it live:** boot a PC from the drive into its own Linux, with a simple browser screen or keyboard-only text mode | 🧪 |
-| ▶️ | **Run it as an app** on Linux, without rebooting | 🧪 |
-| ▶️ | Run it as an app on Windows and macOS | 🚧 |
+| ▶️ | **Run it as an app** on Linux, without rebooting or installing anything | 🧪 |
+| ▶️ | Run it as an app on Windows and macOS, with programs carried on the drive | 🧪 built; not yet tried on a real Windows PC or any Mac |
 | 🧠 | Picks an AI model that fits the computer | ✅ two models, by free memory · 🚧 larger ones |
 | 🔄 | Updates only what has a new version, and only after you approve | ✅ |
-| 💾 | **Clones itself** to another disk, with no internet | 🚧 |
-| 🏭 | **Creates a new updating machine** from the drive alone | 🚧 |
+| 💾 | **Copies itself** to another disk, with no internet, from Linux or Windows | 🧪 |
+| 🏭 | **Sets up a new updating computer** from the drive alone (Ubuntu) | 🧪 |
 
 **No mouse or graphics needed.** The live system also has a text mode that works with just a keyboard:
 
 ![Text mode menu](images/text-mode.png)
+
+## Using the drive
+
+Plug it into any computer and double-click the start file for that system:
+
+| System | Start file |
+|---|---|
+| Windows | `start.bat` (a black window opens; keep it open) |
+| Mac | `start.command` (Terminal opens; keep it open) |
+| Linux | `start.sh` (right-click › Run as a program) |
+
+Nothing is installed: the programs run from the drive. The browser opens on a menu with four buttons:
+
+1. **Find information:** ask the librarian or browse the library.
+2. **Update the drive:** see new versions and approve them (on the updating computer).
+3. **Copy this drive:** onto another plugged-in disk, for yourself or to give away.
+4. **Set up an updating computer:** turn this Ubuntu PC into the one that keeps the drive up to date.
+
+Copying works on Linux and Windows; updating needs Ubuntu. Elsewhere those buttons are greyed out and say why.
+`START-HERE.txt` on the drive explains the same in Czech and English. If none of it works, the Kiwix app opens the library too.
 
 ## How it works
 
@@ -94,7 +116,7 @@ Recommended sources, all free to download from their publishers or the Kiwix pro
 | Energy and technology | Appropedia, Energypedia, Low-tech Magazine, electronics and amateur radio Q&A |
 | Preparedness | Ready.gov, CD3WD, US Army manuals, Post-Disaster Library, knots, outdoors Q&A |
 | School | Khan Academy, LibreTexts, PhET simulations, Wikibooks, Wikiversity |
-| Books | Project Gutenberg, Wikisource, children's picture books |
+| Books | Project Gutenberg, Wikisource, children's picture books, freely licensed Czech e-books from the Municipal Library of Prague |
 
 The full list, with the licence of every item, is in [`template/config/items.json`](template/config/items.json). Most of it
 comes from the [Kiwix library](https://library.kiwix.org). You can add your own manuals and books; they stay private.
@@ -108,13 +130,28 @@ The **updating machine** is an always-on Linux PC with internet that the drive i
 - **Nothing changes without your yes.** The old version is removed only after the new one passed its checksum.
 - **It survives interruptions.** Downloads continue after a restart and can have a speed limit.
 
-Because the file list is on the drive, not on the machine, the machine can be replaced.
-
-🚧 **Next goal: a drive that can rebuild everything.** The drive will carry its own tools, so that any Linux PC, or the drive
-booted live, can become a new updating machine, and any disk can become a copy, without this repo or the internet.
-Copies for other people will leave out your private files and anything whose licence doesn't allow sharing.
+Because the file list is on the drive, not on the machine, the machine can be replaced: the drive carries its own tools
+(`builder/`), and menu button 4 turns any Ubuntu PC with internet into the new updating computer, without this repo. It asks
+for the computer's password once, through the system's own dialog. Only one computer updates a drive; taking over is a
+separate, confirmed step.
 
 A download that stops, because of a reboot, no internet or a busy server, continues by itself. Failed ones are tried again for days.
+
+## Copies
+
+Menu button 3 copies the drive onto another disk, file by file, checking every file against its checksum as it goes.
+You choose a size (small, medium, large or everything, whatever fits) and who it is for:
+
+- **For you:** everything, including your own manuals and books.
+- **For someone else:** leaves out your private folders, your house and car manuals, and anything whose licence doesn't
+  allow passing it on. The list of what was left out is shown before copying.
+
+A copy carries the start files, the programs and the tools, so it can make further copies and set up its own updating
+computer. Interrupted copies continue where they stopped; running it again later brings an older copy up to date.
+
+**Tested end to end** in a fresh Ubuntu virtual machine (`template/tests/m5/vm_e2e.sh`): start from a drive, copy it for
+someone else through the menu, start from the copy, and set up an updating computer from the copy's menu. The new
+updating computer takes its programs and search model from the drive; only system and Python packages come from the internet.
 
 ## Getting started
 
@@ -136,12 +173,17 @@ Better to know these before you need the drive:
   pictures (many flyers, some old manuals) are not read. The US Army manuals are searched by words only, without
   meaning search, to keep memory low.
 - **Answers take about a minute** on a spinning USB disk with an ordinary laptop; an SSD is much faster.
-- **It rarely says "I don't know" on its own.** For a question the library can't answer, it may show loosely related articles.
+- **"I don't know" isn't perfect.** When nothing fits, it says so; when something loosely related exists, it may show that instead.
 - **Czech questions often lead to English text**, because most first-aid articles are in English.
 - **Only five emergencies have a quick card.** For anything else, the article found may not be the best one.
   No medical professional has reviewed the cards. Learn first aid before you need it.
 - **Only tried on one machine.** Nobody has set it up from scratch on a second computer yet.
 - **One map only.** The catalogue has an offline street map of Czechia, Slovakia and Austria; other regions need adding.
+- **Windows and Mac are untested on real computers.** The Windows parts were tested under Wine, the Mac parts not at all.
+  macOS may refuse the start file the first time (right-click › Open). Copying from a Mac isn't built yet.
+- **Copies to give away carry GPL programs without their source code yet** (Kiwix, and one library on Linux). Until the
+  sources are added, point the person to [kiwix.org](https://kiwix.org) and the GCC project for them.
+- **Booting a computer from a copy isn't ready.** A copy has the library and the start files, not yet the live system.
 
 How it was tested, with all the weak results: [librarian.md](reference/librarian.md).
 
@@ -158,15 +200,17 @@ Good work by others. One of them may suit you better:
 | [refugiOS](https://github.com/Ganso/refugiOS) | a ready-made bootable USB in Spanish or English |
 | [Apocalypse Drive](https://github.com/hratterman/apocalypse-drive) | an app with a setup wizard, for all three systems |
 
-What we focus on: health questions answered with original text, Czech, weak computers, and a drive that will be able to
-copy and rebuild itself.
+What we focus on: health questions answered with original text, Czech, weak computers, and a drive that copies itself
+and sets up its own updating computer.
 
 ## What's inside
 - `SKILL.md` and `reference/`: the guide Claude follows
-- `template/`: the tools: download queue, updater, index builder, librarian, live system builder
+- `template/`: the tools: download queue, updater, index builder, librarian and start menu, copy tool, start files and
+  the programs list for Windows/Mac/Linux (`config/programs.json`), live system builder
 
 ## Licence
 [MIT](LICENSE) for the files in this repo, **except** the first-aid text in `template/config/quickcards.json`, which keeps the
 licence of its sources: CC BY-SA (WikiSkripta, MDWiki, Czech Wikipedia), Open Government Licence v3.0 (NHS; contains public
 sector information licensed under it) or public domain (US government). Each card names its sources. The content, AI models and programs it downloads have their own licences:
-see `licence` for each item in `template/config/items.json`.
+see `licence` for each item in `template/config/items.json`; the programs carried on the drive are listed in
+`template/config/programs.json` (Kiwix: GPL-3, llama.cpp: MIT, Python: PSF, numpy: BSD).

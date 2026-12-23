@@ -92,7 +92,7 @@ function drawJob(){const j=S.job,el=$('job');const KIND={copy:['copy'],updater:[
  el.innerHTML=h}
 
 function drawUpd(){const u=S.updater,busy=S.job.state==='running';let h='';
- if(u.this_is_updater){h+='<p class="ok">Tento počítač už je aktualizační počítač. / This computer already is the updating computer.</p><p class="muted">Kontroluje nové verze každý týden; stáhne je až po vašem schválení v <a href="/updates">Aktualizovat disk</a>. / It checks weekly; approve downloads under Update the drive.</p>'
+ if(u.this_is_updater){h+='<p class="ok">Tento počítač už je aktualizační počítač. / This computer already is the updating computer.</p><p class="muted">Nové verze najdete v <a href="/updates">Aktualizovat disk</a> tlačítkem Zkontrolovat teď; stáhnou se až po vašem schválení. / Check for new versions under Update the drive; nothing downloads until you approve.</p>'
   +'<p class="muted">Chcete aktualizovat z jiného počítače? Spusťte disk na něm a tam zvolte <i>Vytvořit aktualizační počítač</i>. / To move this job to another computer, start the drive there and choose this option there.</p>'}
  else{
   if(u.drive_updater&&u.drive_updater.host)h+='<p>Disk teď aktualizuje počítač <b>'+esc(u.drive_updater.host)+'</b> (od / since '+esc((u.drive_updater.since||'').slice(0,10))+'). Disk smí aktualizovat jen jeden počítač. / Only one computer may update a drive.</p>';
